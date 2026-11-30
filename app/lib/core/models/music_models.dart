@@ -29,12 +29,14 @@ class Track {
     required this.genre,
     required this.duration,
     required this.artworkSeed,
+    this.contentUri,
     this.hasEmbeddedArt = true,
     this.isInstrumental = false,
     this.lyrics,
   });
 
   final String id;
+  final String? contentUri;
   final String title;
   final String artist;
   final String album;

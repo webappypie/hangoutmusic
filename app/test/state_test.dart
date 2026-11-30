@@ -6,6 +6,8 @@ import 'package:hangout_music/core/models/music_models.dart';
 import 'package:hangout_music/core/state/hangout_providers.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('PlayerNotifier', () {
     test('plays track, toggles play/pause, seeks, and skips', () {
       final container = ProviderContainer();

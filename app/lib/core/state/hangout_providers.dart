@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/dev_fixtures.dart';
 import '../models/music_models.dart';
+import '../platform/android_bridges.dart';
+import '../services/wapcentral_client.dart';
 
 @immutable
 class AppSettingsState {
@@ -183,6 +185,37 @@ class LibraryNotifier extends Notifier<LibraryState> {
     state = state.copyWith(favoriteIds: next);
   }
 
+  Future<void> scanDeviceLibrary() async {
+    final bridge = LibraryBridge();
+    final hasPerm = await bridge.hasAudioPermission();
+    if (!hasPerm) {
+      final granted = await bridge.requestAudioPermission();
+      if (!granted) {
+        ref
+            .read(appSettingsProvider.notifier)
+            .setPermissionState(MediaPermissionState.denied);
+        return;
+      }
+    }
+    ref
+        .read(appSettingsProvider.notifier)
+        .setPermissionState(MediaPermissionState.granted);
+    ref
+        .read(appSettingsProvider.notifier)
+        .setLibraryLoadState(LibraryLoadState.loading);
+    final scanned = await bridge.scanMediaStore();
+    if (scanned.isNotEmpty) {
+      state = state.copyWith(tracks: scanned);
+    }
+    ref
+        .read(appSettingsProvider.notifier)
+        .setLibraryLoadState(
+          state.tracks.isEmpty
+              ? LibraryLoadState.empty
+              : LibraryLoadState.ready,
+        );
+  }
+
   void setSearchQuery(String query) =>
       state = state.copyWith(searchQuery: query);
 
@@ -294,6 +327,7 @@ class PlayerState {
 
 class PlayerNotifier extends Notifier<PlayerState> {
   Timer? _ticker;
+  final PlaybackBridge _bridge = PlaybackBridge();
 
   @override
   PlayerState build() {
@@ -330,12 +364,19 @@ class PlayerNotifier extends Notifier<PlayerState> {
       isPlaying: true,
       position: Duration.zero,
     );
+    _bridge.setQueue(targetQueue, idx);
     _syncTicker();
   }
 
   void togglePlayPause() {
     if (state.currentTrack == null) return;
-    state = state.copyWith(isPlaying: !state.isPlaying);
+    final nextPlaying = !state.isPlaying;
+    state = state.copyWith(isPlaying: nextPlaying);
+    if (nextPlaying) {
+      _bridge.play();
+    } else {
+      _bridge.pause();
+    }
     _syncTicker();
   }
 
@@ -346,6 +387,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
       milliseconds: position.inMilliseconds.clamp(0, track.duration.inMilliseconds),
     );
     state = state.copyWith(position: clamped);
+    _bridge.seek(clamped);
   }
 
   void skipNext() {
@@ -484,32 +526,49 @@ class AudioStudioState {
 }
 
 class AudioStudioNotifier extends Notifier<AudioStudioState> {
+  final AudioEffectsBridge _bridge = AudioEffectsBridge();
+
   @override
   AudioStudioState build() => const AudioStudioState();
 
-  void toggleEq(bool enabled) => state = state.copyWith(eqEnabled: enabled);
+  void toggleEq(bool enabled) {
+    state = state.copyWith(eqEnabled: enabled);
+    _bridge.setEqEnabled(enabled);
+  }
 
   void selectPreset(EqPreset preset) {
     state = state.copyWith(
       activePresetId: preset.id,
       bandsDb: List<double>.from(preset.bandsDb),
     );
+    for (var i = 0; i < preset.bandsDb.length; i++) {
+      _bridge.setBandGain(i, preset.bandsDb[i]);
+    }
   }
 
   void setBandGain(int index, double db) {
     final next = List<double>.from(state.bandsDb);
-    next[index] = db.clamp(-12.0, 12.0);
+    final clamped = db.clamp(-12.0, 12.0);
+    next[index] = clamped;
     state = state.copyWith(activePresetId: 'custom', bandsDb: next);
+    _bridge.setBandGain(index, clamped);
   }
 
-  void toggleBassBoost(bool enabled) =>
-      state = state.copyWith(bassBoostEnabled: enabled);
+  void toggleBassBoost(bool enabled) {
+    state = state.copyWith(bassBoostEnabled: enabled);
+    _bridge.setBassBoost(enabled, state.bassBoostStrength);
+  }
 
-  void setBassBoostStrength(double strength) =>
-      state = state.copyWith(bassBoostStrength: strength.clamp(0.0, 1.0));
+  void setBassBoostStrength(double strength) {
+    final clamped = strength.clamp(0.0, 1.0);
+    state = state.copyWith(bassBoostStrength: clamped);
+    _bridge.setBassBoost(state.bassBoostEnabled, clamped);
+  }
 
-  void toggleVirtualizer(bool enabled) =>
-      state = state.copyWith(virtualizerEnabled: enabled);
+  void toggleVirtualizer(bool enabled) {
+    state = state.copyWith(virtualizerEnabled: enabled);
+    _bridge.setVirtualizer(enabled);
+  }
 
   void reset() {
     state = state.copyWith(
@@ -541,3 +600,7 @@ final audioStudioProvider =
     NotifierProvider<AudioStudioNotifier, AudioStudioState>(
   AudioStudioNotifier.new,
 );
+
+final wapCentralClientProvider = Provider<WapCentralClient>((ref) {
+  return WapCentralClient();
+});

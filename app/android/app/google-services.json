@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "167291987016",
+    "project_id": "hangout-music-516310",
+    "storage_bucket": "hangout-music-516310.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:167291987016:android:6bbd9e5a5a48c0526d247d",
+        "android_client_info": {
+          "package_name": "com.webappypie.hangoutmusic"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyASIQVXRc2EmmYS5r5WPwpevqv7D9LicH0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-30 — Phase 1 Foundation, Design System & Navigable Shell
+- Added `docs/UX_DISCOVERY_AND_DESIGN_SYSTEM.md` (personas, JTBD, IA, dark/light tokens).
+- Scaffolded Flutter Android app in `app/` (`com.webappypie.hangoutmusic`, `compileSdk 36`, `targetSdk 36`, `minSdk 26`) with `google-services.json` and Android 15/16 media/FGS permissions.
+- Implemented `HangoutColors` (Dark AMOLED + Light first-class theme), `HangoutTheme`, `HangoutArtwork`, `HangoutMiniPlayer`, and `HangoutStateView`.
+- Built reactive Riverpod state and all Phase 1 screens: Onboarding, Home, Library (Songs/Albums/Artists/Folders/Genres + all load/permission states), Now Playing, Queue, Lyrics, Playlists, Playlist Detail, Discover, Audio Studio (10-band EQ, presets, effects, unsupported state), Settings, and Hangout Premium.
+- Verified with `flutter analyze` (0 issues) and `flutter test` (13/13 unit, widget, accessibility scaling, and golden visual QA tests).
+
 ## 2026-11-30 — Phase 0 Bootstrap & Audit
 - Completed repository, Firebase config, and local toolchain audit (`Flutter 3.47.1`, `Dart 3.13.1`, Android SDK `31`–`37.0`).
 - Audited `WAPCentral_Hangout_Music_Integration_Guide.md` (`app_1796034286191`, `com.webappypie.hangoutmusic`, `hangout-music-516310`).

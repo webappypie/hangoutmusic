@@ -1,0 +1,38 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub-cache/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Android / IDE
+.gradle/
+local.properties
+*.iml
+.idea/
+.cxx/
+.externalNativeBuild/
+
+# Secrets and signing
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+key.properties
+google-services-service-account*.json
+service-account*.json
+*-service-account*.json
+firebase-adminsdk-*.json
+secrets/
+private/
+WAPCentral_Hangout_Music_Integration_Guide.md
+docs/integrations/
+*Integration_Guide*.md
+
+# Generated / local artifacts
+coverage/
+*.log
+.DS_Store
+Thumbs.db

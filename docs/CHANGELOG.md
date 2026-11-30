@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-30 — Location-aware rebuild ("Music That Moves With You")
+- Live internet radio (Radio Browser) with official discovery/failover, cache, ranking, favourites, recents, hide, data saver.
+- Opt-in coarse location resolved on-device; phone-region fallback; manual picker; honest regional labelling.
+- Listening modes with time-of-day suggestions; new Home, Radio, radio player and You screens; 4 palettes × dark/light.
+- Media3: live streams, HLS, ICY titles, reconnect/backoff; Audio Studio attached to real session; real sleep timer.
+- Removed fixtures/fake flows (library, Discover, premium purchase, permission grant, QA toggles).
+- WAPCentral: `radio` platform service; kill-switch sync fix.
+- 67 Flutter tests; 15 device scenarios on Android 13.
+
 ## 2026-11-30 — Phases 2–10 Autonomous Engineering & Build Verification
 - Implemented Kotlin `MediaStoreScanner.kt`, `HangoutPlaybackService.kt` (`Media3 1.11.1` `MediaSessionService`), `AudioEffectsManager.kt`, and `MainActivity.kt` platform channels.
 - Added `HangoutDatabase` (`sqflite`), `WapCentralClient` (fail-open `/service-status`), and `BillingGateway` abstraction.

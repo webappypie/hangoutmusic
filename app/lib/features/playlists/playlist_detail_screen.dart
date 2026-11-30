@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../core/state/hangout_providers.dart';
 import '../../design_system/components/hangout_artwork.dart';
 import '../../design_system/components/hangout_widgets.dart';
@@ -126,6 +127,7 @@ class PlaylistDetailScreen extends ConsumerWidget {
     final library = ref.read(libraryProvider);
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       builder: (ctx) => SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(HangoutSpacing.md),

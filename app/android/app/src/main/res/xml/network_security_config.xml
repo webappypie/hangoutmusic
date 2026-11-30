@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Internet radio: thousands of stations in the directory still publish plain
+  http:// streams on arbitrary hosts, so cleartext must be allowed for audio
+  streams to play. Hangout's own API calls (radio-browser.info, WAPCentral) are
+  all https. No credentials or personal data are sent to stream hosts.
+  Station artwork is only loaded over https (enforced in app code).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">radio-browser.info</domain>
+        <domain includeSubdomains="true">webappypie.com</domain>
+    </domain-config>
+</network-security-config>

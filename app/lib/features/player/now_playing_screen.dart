@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../core/models/music_models.dart';
 import '../../core/state/hangout_providers.dart';
 import '../../design_system/components/hangout_artwork.dart';
 import '../../design_system/components/hangout_widgets.dart';
 import '../../design_system/tokens.dart';
+import 'radio_now_playing.dart';
 
 class NowPlayingScreen extends ConsumerWidget {
   const NowPlayingScreen({super.key});
@@ -23,13 +25,20 @@ class NowPlayingScreen extends ConsumerWidget {
     final library = ref.watch(libraryProvider);
     final track = player.currentTrack;
 
+    if (player.station != null) {
+      return RadioNowPlaying(
+        onSleepTimer: () => _showSleepTimerSheet(context, ref),
+      );
+    }
+
     if (track == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Now Playing')),
         body: HangoutStateView(
           kind: HangoutViewStateKind.empty,
           title: 'Nothing playing right now',
-          message: 'Pick a song from your library or playlists to start listening.',
+          message:
+              'Pick a song from your library or playlists to start listening.',
           actionLabel: 'Browse Library',
           onAction: () => context.go('/library'),
         ),
@@ -55,7 +64,10 @@ class NowPlayingScreen extends ConsumerWidget {
                   IconButton(
                     onPressed: () => context.pop(),
                     tooltip: 'Close player',
-                    icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 30),
+                    icon: const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: 30,
+                    ),
                   ),
                   Column(
                     children: [
@@ -65,9 +77,7 @@ class NowPlayingScreen extends ConsumerWidget {
                       ),
                       Text(
                         track.album,
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodyMedium
+                        style: Theme.of(context).textTheme.bodyMedium
                             ?.copyWith(fontSize: 12),
                       ),
                     ],
@@ -99,11 +109,10 @@ class NowPlayingScreen extends ConsumerWidget {
                         tag: 'now_playing_art',
                         child: Container(
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(HangoutRadii.lg),
-                            border: Border.all(
-                              color: c.borderSubtle,
-                              width: 1,
+                            borderRadius: BorderRadius.circular(
+                              HangoutRadii.lg,
                             ),
+                            border: Border.all(color: c.borderSubtle, width: 1),
                             boxShadow: [
                               BoxShadow(
                                 color: c.accentPrimary.withValues(alpha: 0.22),
@@ -144,9 +153,8 @@ class NowPlayingScreen extends ConsumerWidget {
                           track.artist,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                color: c.textSecondary,
-                              ),
+                          style: Theme.of(context).textTheme.bodyLarge
+                              ?.copyWith(color: c.textSecondary),
                         ),
                       ],
                     ),
@@ -189,23 +197,22 @@ class NowPlayingScreen extends ConsumerWidget {
                     Text(
                       _formatDuration(player.position),
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            fontSize: 12,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
+                        fontSize: 12,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                     if (player.sleepTimerMinutes != null)
                       Text(
                         'Sleep: ${player.sleepTimerMinutes}m',
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                              color: c.accentSecondary,
-                            ),
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(color: c.accentSecondary),
                       ),
                     Text(
                       '-${_formatDuration(remaining.isNegative ? Duration.zero : remaining)}',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            fontSize: 12,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
+                        fontSize: 12,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ],
                 ),
@@ -318,6 +325,7 @@ class NowPlayingScreen extends ConsumerWidget {
     final options = [null, 15, 30, 45, 60];
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(HangoutSpacing.md),
@@ -330,7 +338,9 @@ class NowPlayingScreen extends ConsumerWidget {
               for (final mins in options)
                 ListTile(
                   leading: Icon(
-                    mins == null ? Icons.timer_off_outlined : Icons.bedtime_outlined,
+                    mins == null
+                        ? Icons.timer_off_outlined
+                        : Icons.bedtime_outlined,
                   ),
                   title: Text(mins == null ? 'Off' : '$mins minutes'),
                   onTap: () {
@@ -379,9 +389,8 @@ class _UtilityPill extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 label,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: c.textPrimary,
-                    ),
+                style: Theme.of(context).textTheme.labelMedium
+                    ?.copyWith(color: c.textPrimary),
               ),
             ],
           ),

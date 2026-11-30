@@ -1,5 +1,7 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
 import '../tokens.dart';
 
 /// Deterministic, original vector artwork for local/fixture tracks and albums.
@@ -47,7 +49,10 @@ class HangoutArtwork extends StatelessWidget {
       );
     }
 
-    final hash = seed.codeUnits.fold<int>(0, (acc, e) => (acc * 31 + e) & 0x7fffffff);
+    final hash = seed.codeUnits.fold<int>(
+      0,
+      (acc, e) => (acc * 31 + e) & 0x7fffffff,
+    );
     final palette = _palettes[hash % _palettes.length];
 
     return ClipRRect(
@@ -87,12 +92,15 @@ class _ArtworkPainter extends CustomPainter {
     );
     final orbRadius = size.shortestSide * (0.26 + rng.nextDouble() * 0.14);
     final orbPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          palette[1].withValues(alpha: 0.92),
-          palette[1].withValues(alpha: 0.0),
-        ],
-      ).createShader(Rect.fromCircle(center: orbCenter, radius: orbRadius * 1.4));
+      ..shader =
+          RadialGradient(
+            colors: [
+              palette[1].withValues(alpha: 0.92),
+              palette[1].withValues(alpha: 0.0),
+            ],
+          ).createShader(
+            Rect.fromCircle(center: orbCenter, radius: orbRadius * 1.4),
+          );
     canvas.drawCircle(orbCenter, orbRadius * 1.4, orbPaint);
 
     // Horizon / ridge silhouette
@@ -107,10 +115,7 @@ class _ArtworkPainter extends CustomPainter {
       ..lineTo(size.width, size.height)
       ..close();
 
-    canvas.drawPath(
-      path,
-      Paint()..color = palette[2].withValues(alpha: 0.72),
-    );
+    canvas.drawPath(path, Paint()..color = palette[2].withValues(alpha: 0.72));
   }
 
   @override

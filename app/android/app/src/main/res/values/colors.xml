@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Matches HangoutColors.dark.bgBase so cold start has no white flash. -->
+    <color name="hangout_launch_bg">#09090D</color>
+</resources>

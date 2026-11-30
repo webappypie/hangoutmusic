@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../core/models/music_models.dart';
 import '../../core/state/hangout_providers.dart';
 import '../../design_system/components/hangout_widgets.dart';
@@ -27,10 +28,7 @@ class PremiumScreen extends ConsumerWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    c.accentPrimary,
-                    const Color(0xFF2B145A),
-                  ],
+                  colors: [c.accentPrimary, const Color(0xFF2B145A)],
                 ),
               ),
               child: Column(
@@ -63,10 +61,14 @@ class PremiumScreen extends ConsumerWidget {
             ),
             const SizedBox(height: HangoutSpacing.lg),
 
-            const _BenefitRow(text: 'Ad-free experience across all screens'),
-            const _BenefitRow(text: 'Advanced themes and visualizers'),
+            const _BenefitRow(text: 'No ads, anywhere'),
             const _BenefitRow(text: 'Unlimited custom equalizer presets'),
-            const _BenefitRow(text: 'Smart library filters & mood mixes'),
+            const _BenefitRow(
+              text: 'Support an independent, privacy-first app',
+            ),
+            const _BenefitRow(
+              text: 'Radio, your music and background play stay free for everyone',
+            ),
             const SizedBox(height: HangoutSpacing.xl),
 
             if (state == PremiumPurchaseState.purchased) ...[
@@ -90,14 +92,21 @@ class PremiumScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: HangoutSpacing.sm),
-              TextButton(
-                onPressed: () => ref
-                    .read(appSettingsProvider.notifier)
-                    .resetPremiumForTesting(),
-                child: const Text('Reset Purchase State (Dev)'),
-              ),
             ] else ...[
+              if (state == PremiumPurchaseState.unavailable) ...[
+                Container(
+                  padding: const EdgeInsets.all(HangoutSpacing.md),
+                  decoration: BoxDecoration(
+                    color: c.bgSurface,
+                    borderRadius: BorderRadius.circular(HangoutRadii.md),
+                  ),
+                  child: const Text(
+                    "Purchases aren't available in this build yet. Nothing was charged. "
+                    'Radio, your music and background playback stay free either way.',
+                  ),
+                ),
+                const SizedBox(height: HangoutSpacing.sm),
+              ],
               HangoutPrimaryButton(
                 label: state == PremiumPurchaseState.pending
                     ? 'Processing...'
@@ -114,8 +123,8 @@ class PremiumScreen extends ConsumerWidget {
                   onPressed: state == PremiumPurchaseState.pending
                       ? null
                       : () => ref
-                          .read(appSettingsProvider.notifier)
-                          .restorePremium(),
+                            .read(appSettingsProvider.notifier)
+                            .restorePremium(),
                   child: const Text('Restore Previous Purchase'),
                 ),
               ),
@@ -139,8 +148,11 @@ class _BenefitRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: HangoutSpacing.sm),
       child: Row(
         children: [
-          Icon(Icons.check_circle_outline_rounded,
-              color: c.accentSecondary, size: 20),
+          Icon(
+            Icons.check_circle_outline_rounded,
+            color: c.accentSecondary,
+            size: 20,
+          ),
           const SizedBox(width: HangoutSpacing.sm),
           Expanded(
             child: Text(text, style: Theme.of(context).textTheme.bodyLarge),

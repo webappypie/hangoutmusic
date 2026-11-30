@@ -20,6 +20,7 @@ class HangoutColors extends ThemeExtension<HangoutColors> {
     required this.warning,
     required this.error,
     required this.navBarBg,
+    this.live = const Color(0xFFFF5A5F),
   });
 
   final Color bgBase;
@@ -38,6 +39,9 @@ class HangoutColors extends ThemeExtension<HangoutColors> {
   final Color warning;
   final Color error;
   final Color navBarBg;
+
+  /// "On air" indicator. Always paired with a text label, never colour alone.
+  final Color live;
 
   static const dark = HangoutColors(
     bgBase: Color(0xFF09090D),
@@ -95,6 +99,7 @@ class HangoutColors extends ThemeExtension<HangoutColors> {
     Color? warning,
     Color? error,
     Color? navBarBg,
+    Color? live,
   }) {
     return HangoutColors(
       bgBase: bgBase ?? this.bgBase,
@@ -113,6 +118,7 @@ class HangoutColors extends ThemeExtension<HangoutColors> {
       warning: warning ?? this.warning,
       error: error ?? this.error,
       navBarBg: navBarBg ?? this.navBarBg,
+      live: live ?? this.live,
     );
   }
 
@@ -123,8 +129,11 @@ class HangoutColors extends ThemeExtension<HangoutColors> {
       bgBase: Color.lerp(bgBase, other.bgBase, t)!,
       bgElevated: Color.lerp(bgElevated, other.bgElevated, t)!,
       bgSurface: Color.lerp(bgSurface, other.bgSurface, t)!,
-      bgSurfaceHighlight:
-          Color.lerp(bgSurfaceHighlight, other.bgSurfaceHighlight, t)!,
+      bgSurfaceHighlight: Color.lerp(
+        bgSurfaceHighlight,
+        other.bgSurfaceHighlight,
+        t,
+      )!,
       borderSubtle: Color.lerp(borderSubtle, other.borderSubtle, t)!,
       accentPrimary: Color.lerp(accentPrimary, other.accentPrimary, t)!,
       accentSecondary: Color.lerp(accentSecondary, other.accentSecondary, t)!,
@@ -137,8 +146,142 @@ class HangoutColors extends ThemeExtension<HangoutColors> {
       warning: Color.lerp(warning, other.warning, t)!,
       error: Color.lerp(error, other.error, t)!,
       navBarBg: Color.lerp(navBarBg, other.navBarBg, t)!,
+      live: Color.lerp(live, other.live, t)!,
     );
   }
+}
+
+/// User-selectable visual palettes. Each has a dark and a light variant tuned
+/// for WCAG AA text contrast on its surfaces.
+enum HangoutPalette {
+  midnight('Midnight', 'Violet after dark'),
+  aurora('Aurora', 'Teal northern light'),
+  ember('Ember', 'Warm dusk coral'),
+  monsoon('Monsoon', 'Deep rain blue');
+
+  const HangoutPalette(this.label, this.description);
+  final String label;
+  final String description;
+
+  HangoutColors get dark => switch (this) {
+    HangoutPalette.midnight => HangoutColors.dark,
+    HangoutPalette.aurora => const HangoutColors(
+      bgBase: Color(0xFF061110),
+      bgElevated: Color(0xFF0C1A18),
+      bgSurface: Color(0xFF122522),
+      bgSurfaceHighlight: Color(0xFF1B3430),
+      borderSubtle: Color(0xFF1C302D),
+      accentPrimary: Color(0xFF2DD4BF),
+      accentSecondary: Color(0xFF5EEAD4),
+      accentSoft: Color(0xFF113A35),
+      onAccent: Color(0xFF032420),
+      textPrimary: Color(0xFFEFFAF8),
+      textSecondary: Color(0xFF9EC3BD),
+      textMuted: Color(0xFF6E918B),
+      success: Color(0xFF4ADE80),
+      warning: Color(0xFFFBBF24),
+      error: Color(0xFFF87171),
+      navBarBg: Color(0xFF081513),
+    ),
+    HangoutPalette.ember => const HangoutColors(
+      bgBase: Color(0xFF110A08),
+      bgElevated: Color(0xFF1B120F),
+      bgSurface: Color(0xFF261915),
+      bgSurfaceHighlight: Color(0xFF34231D),
+      borderSubtle: Color(0xFF33221C),
+      accentPrimary: Color(0xFFFF8A5B),
+      accentSecondary: Color(0xFFFFB38A),
+      accentSoft: Color(0xFF45241A),
+      onAccent: Color(0xFF2A0D03),
+      textPrimary: Color(0xFFFFF4EE),
+      textSecondary: Color(0xFFCDB0A4),
+      textMuted: Color(0xFF977C71),
+      success: Color(0xFF4ADE80),
+      warning: Color(0xFFFCD34D),
+      error: Color(0xFFFB7185),
+      navBarBg: Color(0xFF150D0A),
+      live: Color(0xFFFF4D6D),
+    ),
+    HangoutPalette.monsoon => const HangoutColors(
+      bgBase: Color(0xFF060A13),
+      bgElevated: Color(0xFF0C1322),
+      bgSurface: Color(0xFF131D31),
+      bgSurfaceHighlight: Color(0xFF1C2943),
+      borderSubtle: Color(0xFF1B2740),
+      accentPrimary: Color(0xFF60A5FA),
+      accentSecondary: Color(0xFF93C5FD),
+      accentSoft: Color(0xFF14284A),
+      onAccent: Color(0xFF041431),
+      textPrimary: Color(0xFFF0F5FF),
+      textSecondary: Color(0xFFA3B4D1),
+      textMuted: Color(0xFF6F809E),
+      success: Color(0xFF34D399),
+      warning: Color(0xFFFBBF24),
+      error: Color(0xFFF87171),
+      navBarBg: Color(0xFF080E19),
+    ),
+  };
+
+  HangoutColors get light => switch (this) {
+    HangoutPalette.midnight => HangoutColors.light,
+    HangoutPalette.aurora => const HangoutColors(
+      bgBase: Color(0xFFF2FAF8),
+      bgElevated: Color(0xFFFFFFFF),
+      bgSurface: Color(0xFFE2F3EF),
+      bgSurfaceHighlight: Color(0xFFCDEBE4),
+      borderSubtle: Color(0xFFD3E9E4),
+      accentPrimary: Color(0xFF0F766E),
+      accentSecondary: Color(0xFF0D9488),
+      accentSoft: Color(0xFFD5F5EF),
+      onAccent: Color(0xFFFFFFFF),
+      textPrimary: Color(0xFF0B1F1C),
+      textSecondary: Color(0xFF3F5A55),
+      textMuted: Color(0xFF5E7873),
+      success: Color(0xFF047857),
+      warning: Color(0xFFB45309),
+      error: Color(0xFFDC2626),
+      navBarBg: Color(0xFFFFFFFF),
+      live: Color(0xFFD92D3A),
+    ),
+    HangoutPalette.ember => const HangoutColors(
+      bgBase: Color(0xFFFFF7F2),
+      bgElevated: Color(0xFFFFFFFF),
+      bgSurface: Color(0xFFFBE8DE),
+      bgSurfaceHighlight: Color(0xFFF6D7C7),
+      borderSubtle: Color(0xFFF0DCD1),
+      accentPrimary: Color(0xFFB93C0F),
+      accentSecondary: Color(0xFFD9541E),
+      accentSoft: Color(0xFFFDE3D6),
+      onAccent: Color(0xFFFFFFFF),
+      textPrimary: Color(0xFF24120C),
+      textSecondary: Color(0xFF5E4237),
+      textMuted: Color(0xFF7D6157),
+      success: Color(0xFF047857),
+      warning: Color(0xFFB45309),
+      error: Color(0xFFBE123C),
+      navBarBg: Color(0xFFFFFFFF),
+      live: Color(0xFFC81E3A),
+    ),
+    HangoutPalette.monsoon => const HangoutColors(
+      bgBase: Color(0xFFF4F7FC),
+      bgElevated: Color(0xFFFFFFFF),
+      bgSurface: Color(0xFFE5ECF8),
+      bgSurfaceHighlight: Color(0xFFD3DFF3),
+      borderSubtle: Color(0xFFDAE2F0),
+      accentPrimary: Color(0xFF1D4ED8),
+      accentSecondary: Color(0xFF2563EB),
+      accentSoft: Color(0xFFDDE7FD),
+      onAccent: Color(0xFFFFFFFF),
+      textPrimary: Color(0xFF0C1424),
+      textSecondary: Color(0xFF3C4B66),
+      textMuted: Color(0xFF5B6A85),
+      success: Color(0xFF047857),
+      warning: Color(0xFFB45309),
+      error: Color(0xFFDC2626),
+      navBarBg: Color(0xFFFFFFFF),
+      live: Color(0xFFD92D3A),
+    ),
+  };
 }
 
 extension HangoutColorContext on BuildContext {

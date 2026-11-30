@@ -6,9 +6,15 @@ enum LibrarySortOrder { recentlyAdded, titleAsc, artistAsc, durationDesc }
 
 enum MediaPermissionState { granted, denied, notRequested }
 
-enum LibraryLoadState { ready, loading, empty, error }
+enum LibraryLoadState { idle, ready, loading, empty, error }
 
-enum PremiumPurchaseState { notPurchased, pending, purchased, error }
+enum PremiumPurchaseState {
+  notPurchased,
+  pending,
+  purchased,
+  error,
+  unavailable,
+}
 
 @immutable
 class LyricLine {

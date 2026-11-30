@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../design_system/components/hangout_mini_player.dart';
 import '../design_system/tokens.dart';
 import '../features/audio_studio/audio_studio_screen.dart';
-import '../features/discover/discover_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/library/library_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
@@ -13,42 +13,37 @@ import '../features/player/now_playing_screen.dart';
 import '../features/player/queue_screen.dart';
 import '../features/playlists/playlist_detail_screen.dart';
 import '../features/playlists/playlists_screen.dart';
+import '../features/radio/radio_screen.dart';
+import '../core/state/hangout_providers.dart';
 import '../features/settings/premium_screen.dart';
 import '../features/settings/settings_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/home',
+    redirect: (context, state) {
+      final done = ref.read(appSettingsProvider).onboardingComplete;
+      final atOnboarding = state.matchedLocation == '/onboarding';
+      if (!done && !atOnboarding) return '/onboarding';
+      return null;
+    },
     routes: [
-      GoRoute(
-        path: '/onboarding',
-        builder: (_, _) => const OnboardingScreen(),
-      ),
+      GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
       GoRoute(
         path: '/now-playing',
         builder: (_, _) => const NowPlayingScreen(),
       ),
-      GoRoute(
-        path: '/queue',
-        builder: (_, _) => const QueueScreen(),
-      ),
-      GoRoute(
-        path: '/lyrics',
-        builder: (_, _) => const LyricsScreen(),
-      ),
+      GoRoute(path: '/queue', builder: (_, _) => const QueueScreen()),
+      GoRoute(path: '/lyrics', builder: (_, _) => const LyricsScreen()),
       GoRoute(
         path: '/audio-studio',
         builder: (_, _) => const AudioStudioScreen(),
       ),
-      GoRoute(
-        path: '/premium',
-        builder: (_, _) => const PremiumScreen(),
-      ),
+      GoRoute(path: '/premium', builder: (_, _) => const PremiumScreen()),
       GoRoute(
         path: '/playlists/:id',
-        builder: (_, state) => PlaylistDetailScreen(
-          playlistId: state.pathParameters['id']!,
-        ),
+        builder: (_, state) =>
+            PlaylistDetailScreen(playlistId: state.pathParameters['id']!),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
@@ -56,9 +51,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(
             routes: [
+              GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
               GoRoute(
-                path: '/home',
-                builder: (_, _) => const HomeScreen(),
+                path: '/radio',
+                builder: (_, state) => RadioScreen(
+                  initialLanguage: state.uri.queryParameters['language'],
+                  initialCountry: state.uri.queryParameters['country'],
+                ),
               ),
             ],
           ),
@@ -67,14 +70,6 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/library',
                 builder: (_, _) => const LibraryScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/discover',
-                builder: (_, _) => const DiscoverScreen(),
               ),
             ],
           ),
@@ -130,14 +125,14 @@ class _HangoutShell extends StatelessWidget {
             label: 'Home',
           ),
           NavigationDestination(
+            icon: Icon(Icons.radio_outlined),
+            selectedIcon: Icon(Icons.radio_rounded),
+            label: 'Radio',
+          ),
+          NavigationDestination(
             icon: Icon(Icons.library_music_outlined),
             selectedIcon: Icon(Icons.library_music_rounded),
             label: 'Library',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.explore_outlined),
-            selectedIcon: Icon(Icons.explore_rounded),
-            label: 'Discover',
           ),
           NavigationDestination(
             icon: Icon(Icons.playlist_play_outlined),
@@ -145,9 +140,9 @@ class _HangoutShell extends StatelessWidget {
             label: 'Playlists',
           ),
           NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings_rounded),
-            label: 'Settings',
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(Icons.person_rounded),
+            label: 'You',
           ),
         ],
       ),

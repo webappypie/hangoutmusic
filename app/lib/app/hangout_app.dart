@@ -1,22 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../core/state/hangout_providers.dart';
 import '../design_system/theme.dart';
 import 'router.dart';
 
-class HangoutApp extends ConsumerWidget {
+class HangoutApp extends ConsumerStatefulWidget {
   const HangoutApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HangoutApp> createState() => _HangoutAppState();
+}
+
+class _HangoutAppState extends ConsumerState<HangoutApp> {
+  @override
+  void initState() {
+    super.initState();
+    // Load the user's library if access was granted before; never prompts here.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (ref.read(nativePlaybackAvailableProvider)) {
+        ref.read(libraryProvider.notifier).refreshIfPermitted();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final settings = ref.watch(appSettingsProvider);
     final router = ref.watch(routerProvider);
 
     return MaterialApp.router(
       title: 'Hangout',
       debugShowCheckedModeBanner: false,
-      theme: HangoutTheme.light(),
-      darkTheme: HangoutTheme.dark(),
+      theme: HangoutTheme.light(settings.palette),
+      darkTheme: HangoutTheme.dark(settings.palette),
       themeMode: settings.themeMode,
       routerConfig: router,
       builder: (context, child) {

@@ -50,5 +50,7 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:$media3Version")
     implementation("androidx.media3:media3-session:$media3Version")
     implementation("androidx.media3:media3-common:$media3Version")
+    // Many stations publish HLS (.m3u8) streams.
+    implementation("androidx.media3:media3-exoplayer-hls:$media3Version")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 }

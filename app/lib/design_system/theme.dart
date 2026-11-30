@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import 'tokens.dart';
 
 abstract final class HangoutTheme {
-  static ThemeData dark() => _build(HangoutColors.dark, Brightness.dark);
-  static ThemeData light() => _build(HangoutColors.light, Brightness.light);
+  static ThemeData dark([HangoutPalette palette = HangoutPalette.midnight]) =>
+      _build(palette.dark, Brightness.dark);
+  static ThemeData light([HangoutPalette palette = HangoutPalette.midnight]) =>
+      _build(palette.light, Brightness.light);
 
   static ThemeData _build(HangoutColors c, Brightness brightness) {
     final isDark = brightness == Brightness.dark;
@@ -22,11 +25,10 @@ abstract final class HangoutTheme {
     );
 
     final baseTextTheme =
-        (isDark ? Typography.material2021().white : Typography.material2021().black)
-            .apply(
-      bodyColor: c.textPrimary,
-      displayColor: c.textPrimary,
-    );
+        (isDark
+                ? Typography.material2021().white
+                : Typography.material2021().black)
+            .apply(bodyColor: c.textPrimary, displayColor: c.textPrimary);
 
     return ThemeData(
       useMaterial3: true,
@@ -39,8 +41,9 @@ abstract final class HangoutTheme {
         foregroundColor: c.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
-        systemOverlayStyle:
-            isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        systemOverlayStyle: isDark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
         titleTextStyle: baseTextTheme.titleLarge?.copyWith(
           fontWeight: FontWeight.w700,
           letterSpacing: -0.3,
@@ -64,10 +67,7 @@ abstract final class HangoutTheme {
           fontWeight: FontWeight.w600,
           letterSpacing: -0.1,
         ),
-        bodyLarge: baseTextTheme.bodyLarge?.copyWith(
-          fontSize: 15,
-          height: 1.4,
-        ),
+        bodyLarge: baseTextTheme.bodyLarge?.copyWith(fontSize: 15, height: 1.4),
         bodyMedium: baseTextTheme.bodyMedium?.copyWith(
           fontSize: 13.5,
           color: c.textSecondary,

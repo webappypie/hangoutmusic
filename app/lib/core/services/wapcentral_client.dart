@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
@@ -19,18 +20,19 @@ class ServiceStatusData {
   final String destinationUrl;
 
   factory ServiceStatusData.failOpen() => const ServiceStatusData(
-        enabled: true,
-        title: '',
-        message: '',
-        buttonText: '',
-        destinationUrl: '',
-      );
+    enabled: true,
+    title: '',
+    message: '',
+    buttonText: '',
+    destinationUrl: '',
+  );
 
   factory ServiceStatusData.fromJson(Map<String, dynamic> json) {
     return ServiceStatusData(
       enabled: json['enabled'] as bool? ?? true,
       title: json['title'] as String? ?? 'Service Notice',
-      message: json['message'] as String? ??
+      message:
+          json['message'] as String? ??
           'We are currently performing scheduled maintenance.',
       buttonText: json['buttonText'] as String? ?? 'Learn More',
       destinationUrl:
@@ -55,10 +57,10 @@ class WapCentralClient {
   final String appKey;
 
   Map<String, String> get _headers => {
-        'X-App-Id': appId,
-        if (appKey.isNotEmpty) 'X-App-Key': appKey,
-        'Accept': 'application/json',
-      };
+    'X-App-Id': appId,
+    if (appKey.isNotEmpty) 'X-App-Key': appKey,
+    'Accept': 'application/json',
+  };
 
   Future<bool> checkHealth() async {
     try {

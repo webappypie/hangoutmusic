@@ -3,96 +3,241 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hangout_music/app/hangout_app.dart';
 import 'package:hangout_music/core/models/music_models.dart';
+import 'package:hangout_music/core/persistence/prefs_store.dart';
+import 'package:hangout_music/core/radio/radio_models.dart';
 import 'package:hangout_music/core/state/hangout_providers.dart';
+import 'package:hangout_music/design_system/components/hangout_mini_player.dart';
 
-void main() {
-  testWidgets('navigates all 5 tabs and opens Now Playing without overflow',
-      (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: HangoutApp()));
-    await tester.pumpAndSettle();
+import 'support/harness.dart';
 
-    expect(find.text('HANGOUT'), findsOneWidget);
-    expect(find.text('Daily Mix'), findsOneWidget);
+Finder get mainScroll => find
+    .byWidgetPredicate(
+      (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+    )
+    .first;
 
-    await tester.tap(find.text('Library'));
-    await tester.pumpAndSettle();
-    expect(find.text('Your personal music collection'), findsOneWidget);
+FakeRadioSource liveSource() => FakeRadioSource((q) {
+  if (q.state == 'Maharashtra') {
+    return [
+      for (var i = 0; i < 6; i++)
+        station(
+          i,
+          name: 'Mumbai FM $i',
+          state: 'Maharashtra',
+          languages: const ['marathi'],
+        ),
+    ];
+  }
+  if (q.countryCode == null) {
+    return [
+      for (var i = 20; i < 28; i++)
+        station(
+          i,
+          name: 'World $i',
+          countryCode: 'GB',
+          country: 'United Kingdom',
+          tags: const ['jazz'],
+        ),
+    ];
+  }
+  return [
+    for (var i = 40; i < 48; i++)
+      station(i, name: 'India $i', tags: const ['pop', 'synthwave']),
+  ];
+});
 
-    await tester.tap(find.text('Discover'));
-    await tester.pumpAndSettle();
-    expect(find.text('ARTIST SPOTLIGHT'), findsOneWidget);
-
-    await tester.tap(find.text('Playlists'));
-    await tester.pumpAndSettle();
-    expect(find.text('Create Playlist'), findsOneWidget);
-
-    await tester.tap(find.text('Settings'));
-    await tester.pumpAndSettle();
-    expect(find.text('Local Profile'), findsOneWidget);
-
-    // Open Now Playing from mini-player
-    await tester.tap(find.text('Midnight Drive').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Now Playing'), findsOneWidget);
-    expect(find.text('Lyrics'), findsOneWidget);
-    expect(find.text('Queue'), findsOneWidget);
-  });
-
-  testWidgets('renders Library loading, empty, error, and permission-denied states',
-      (tester) async {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
+Future<ProviderContainer> pumpApp(
+  WidgetTester tester, {
+  PrefsStore? store,
+  FakeRadioSource? source,
+  Size size = const Size(412, 915),
+  double textScale = 1.0,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  final container = ProviderContainer(
+    overrides: testOverrides(
+      store: store ?? onboardedStore(region: 'Maharashtra'),
+      source: source ?? liveSource(),
+    ),
+  );
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MediaQuery(
+        data: MediaQueryData(
+          size: size,
+          textScaler: TextScaler.linear(textScale),
+        ),
         child: const HangoutApp(),
       ),
-    );
-    await tester.pumpAndSettle();
+    ),
+  );
+  await tester.pumpAndSettle();
+  return container;
+}
 
+void main() {
+  // A tap that would miss its target is a test bug, not a pass.
+  setUpAll(() => WidgetController.hitTestWarningShouldBeFatal = true);
+
+  testWidgets('first run shows onboarding; radio-only path reaches Home', (
+    tester,
+  ) async {
+    await pumpApp(tester, store: PrefsStore.memory());
+    expect(find.text('Music that moves with you.'), findsOneWidget);
+    await tester.tap(find.text('Start with radio only'));
+    await tester.pumpAndSettle();
+    expect(find.text('Good evening'), findsOneWidget);
+  });
+
+  testWidgets('Home shows context, honest regional radio and modes', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    expect(find.text('Good evening'), findsOneWidget);
+    expect(find.textContaining('Maharashtra, IN'), findsWidgets);
+    // 21:30 on a Monday → Night Drive, with the reason shown.
+    expect(find.text('Night Drive'), findsWidgets);
+    expect(find.text("Suggested because it's 9:30 pm"), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('On air in Maharashtra'),
+      300,
+      scrollable: mainScroll,
+    );
+    expect(find.text('On air in Maharashtra'), findsOneWidget);
+    expect(find.text('Mumbai FM 0'), findsWidgets);
+  });
+
+  testWidgets('selecting a mode changes the radio section', (tester) async {
+    await pumpApp(tester);
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Focus'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Focus'));
+    await tester.pumpAndSettle();
+    expect(find.text('Focus radio'), findsOneWidget);
+  });
+
+  testWidgets('offline: Home and Radio degrade gracefully, nothing crashes', (
+    tester,
+  ) async {
+    final offline = FakeRadioSource(
+      (_) => throw const RadioUnavailableException('offline'),
+    );
+    offline.failCountries = true;
+    await pumpApp(tester, source: offline);
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('Radio needs a connection'), findsOneWidget);
+    await tester.tap(find.text('Radio'));
+    await tester.pumpAndSettle();
+    expect(find.text("Can't reach the station directory"), findsOneWidget);
+  });
+
+  testWidgets('first station play asks about data use, then plays', (
+    tester,
+  ) async {
+    final container = await pumpApp(tester);
+    await tester.scrollUntilVisible(
+      find.text('On air in Maharashtra'),
+      300,
+      scrollable: mainScroll,
+    );
+    final card = find.text('Mumbai FM 0').first;
+    await tester.ensureVisible(card);
+    await tester.pumpAndSettle();
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    expect(find.text('Internet radio uses data'), findsOneWidget);
+    await tester.tap(find.text('Start listening'));
+    await tester.pumpAndSettle();
+    expect(container.read(playerProvider).station?.name, 'Mumbai FM 0');
+    final mini = find.descendant(
+      of: find.byType(HangoutMiniPlayer),
+      matching: find.text('Mumbai FM 0'),
+    );
+    expect(mini, findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(HangoutMiniPlayer),
+        matching: find.text('LIVE'),
+      ),
+      findsOneWidget,
+    );
+
+    // Full-screen radio player (no seek bar for live streams).
+    await tester.tap(mini);
+    await tester.pumpAndSettle();
+    expect(find.text('INTERNET RADIO'), findsOneWidget);
+    expect(find.byType(Slider), findsNothing);
+  });
+
+  testWidgets('Radio tab: local list, saved and recent empty states, search', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Radio'));
+    await tester.pumpAndSettle();
+    expect(find.text('On air in Maharashtra'), findsOneWidget);
+    await tester.tap(find.text('Saved'));
+    await tester.pumpAndSettle();
+    expect(find.text('No saved stations yet'), findsOneWidget);
+    await tester.tap(find.text('Recent'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing played yet'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilterChip, 'Worldwide'));
+    await tester.pumpAndSettle();
+    expect(find.text('World 20'), findsOneWidget);
+  });
+
+  testWidgets('You tab: palettes, radio and privacy controls; no QA toggles', (
+    tester,
+  ) async {
+    final container = await pumpApp(tester);
+    await tester.tap(find.text('You'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aurora'), findsOneWidget);
+    expect(find.textContaining('Simulate'), findsNothing);
+    expect(find.textContaining('State Preview'), findsNothing);
+    await tester.tap(find.text('Ember'));
+    await tester.pumpAndSettle();
+    expect(container.read(appSettingsProvider).palette.name, 'ember');
+  });
+
+  testWidgets('Library states use real actions, not fake state flips', (
+    tester,
+  ) async {
+    final container = await pumpApp(tester);
     await tester.tap(find.text('Library'));
     await tester.pumpAndSettle();
-
+    expect(find.text('Play music saved on this phone'), findsOneWidget);
     container
         .read(appSettingsProvider.notifier)
         .setLibraryLoadState(LibraryLoadState.loading);
     await tester.pump();
     expect(find.text('Scanning your audio library...'), findsOneWidget);
-
-    container
-        .read(appSettingsProvider.notifier)
-        .setLibraryLoadState(LibraryLoadState.empty);
-    await tester.pump();
-    expect(find.text('No audio files found'), findsOneWidget);
-
-    container
-        .read(appSettingsProvider.notifier)
-        .setLibraryLoadState(LibraryLoadState.error);
-    await tester.pump();
-    expect(find.text('Could not read MediaStore'), findsOneWidget);
-
     container
         .read(appSettingsProvider.notifier)
         .setPermissionState(MediaPermissionState.denied);
     await tester.pump();
-    expect(find.text('Media permission required'), findsOneWidget);
+    expect(find.text('Allow access'), findsOneWidget);
   });
 
-  testWidgets('supports large accessibility font scaling without errors',
+  for (final scale in [1.4, 2.0]) {
+    testWidgets(
+      'large text ${scale}x on a 360x740 phone renders without overflow',
       (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MediaQuery(
-          data: const MediaQueryData(
-            size: Size(360, 740),
-            textScaler: TextScaler.linear(1.4),
-          ),
-          child: const HangoutApp(),
-        ),
-      ),
+        await pumpApp(tester, size: const Size(360, 740), textScale: scale);
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.text('Radio'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.text('You'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      },
     );
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-  });
+  }
 }

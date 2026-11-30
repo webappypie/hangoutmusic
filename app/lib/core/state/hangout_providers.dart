@@ -1,20 +1,41 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../data/dev_fixtures.dart';
+
+import '../data/eq_defaults.dart';
 import '../models/music_models.dart';
+import '../persistence/prefs_store.dart';
 import '../platform/android_bridges.dart';
+import '../radio/radio_models.dart';
+import '../services/billing_gateway.dart';
 import '../services/wapcentral_client.dart';
+import '../../design_system/tokens.dart';
+
+/// On-device key/value store. Overridden in `main()` with the opened store.
+final prefsStoreProvider = Provider<PrefsStore>((ref) => PrefsStore.memory());
+
+/// Whether a native Android player is attached. Tests override with false.
+final nativePlaybackAvailableProvider = Provider<bool>((ref) => true);
+
+/// Native playback bridge. Tests inject a fake to drive player events.
+final playbackBridgeProvider = Provider<PlaybackBridge>(
+  (ref) => PlaybackBridge(),
+);
+
+// ---------------------------------------------------------------------------
+// Settings
+// ---------------------------------------------------------------------------
 
 @immutable
 class AppSettingsState {
   const AppSettingsState({
     this.themeMode = ThemeMode.dark,
+    this.palette = HangoutPalette.midnight,
     this.reducedMotion = false,
     this.onboardingComplete = false,
-    this.permissionState = MediaPermissionState.granted,
-    this.libraryLoadState = LibraryLoadState.ready,
-    this.discoverOffline = false,
+    this.permissionState = MediaPermissionState.notRequested,
+    this.libraryLoadState = LibraryLoadState.idle,
     this.audioEffectsSupported = true,
     this.premiumState = PremiumPurchaseState.notPurchased,
     this.gaplessPlayback = true,
@@ -22,11 +43,11 @@ class AppSettingsState {
   });
 
   final ThemeMode themeMode;
+  final HangoutPalette palette;
   final bool reducedMotion;
   final bool onboardingComplete;
   final MediaPermissionState permissionState;
   final LibraryLoadState libraryLoadState;
-  final bool discoverOffline;
   final bool audioEffectsSupported;
   final PremiumPurchaseState premiumState;
   final bool gaplessPlayback;
@@ -36,11 +57,11 @@ class AppSettingsState {
 
   AppSettingsState copyWith({
     ThemeMode? themeMode,
+    HangoutPalette? palette,
     bool? reducedMotion,
     bool? onboardingComplete,
     MediaPermissionState? permissionState,
     LibraryLoadState? libraryLoadState,
-    bool? discoverOffline,
     bool? audioEffectsSupported,
     PremiumPurchaseState? premiumState,
     bool? gaplessPlayback,
@@ -48,11 +69,11 @@ class AppSettingsState {
   }) {
     return AppSettingsState(
       themeMode: themeMode ?? this.themeMode,
+      palette: palette ?? this.palette,
       reducedMotion: reducedMotion ?? this.reducedMotion,
       onboardingComplete: onboardingComplete ?? this.onboardingComplete,
       permissionState: permissionState ?? this.permissionState,
       libraryLoadState: libraryLoadState ?? this.libraryLoadState,
-      discoverOffline: discoverOffline ?? this.discoverOffline,
       audioEffectsSupported:
           audioEffectsSupported ?? this.audioEffectsSupported,
       premiumState: premiumState ?? this.premiumState,
@@ -62,50 +83,100 @@ class AppSettingsState {
   }
 }
 
-class AppSettingsNotifier extends Notifier<AppSettingsState> {
-  @override
-  AppSettingsState build() => const AppSettingsState();
+/// Billing is not configured until a Play Console product exists. Overridable
+/// in tests with a fake gateway.
+final billingGatewayProvider = Provider<BillingGateway?>((ref) => null);
 
-  void setThemeMode(ThemeMode mode) => state = state.copyWith(themeMode: mode);
+class AppSettingsNotifier extends Notifier<AppSettingsState> {
+  static const _key = 'settings.v1';
+
+  PrefsStore get _store => ref.read(prefsStoreProvider);
+
+  @override
+  AppSettingsState build() {
+    final json = ref.read(prefsStoreProvider).getJson(_key);
+    if (json is! Map) return const AppSettingsState();
+    return AppSettingsState(
+      themeMode: ThemeMode.values.firstWhere(
+        (m) => m.name == json['themeMode'],
+        orElse: () => ThemeMode.dark,
+      ),
+      palette: HangoutPalette.values.firstWhere(
+        (p) => p.name == json['palette'],
+        orElse: () => HangoutPalette.midnight,
+      ),
+      reducedMotion: json['reducedMotion'] == true,
+      onboardingComplete: json['onboardingComplete'] == true,
+      gaplessPlayback: json['gaplessPlayback'] != false,
+      pauseOnUnplug: json['pauseOnUnplug'] != false,
+    );
+  }
+
+  void _persist() => _store.setJson(_key, {
+    'themeMode': state.themeMode.name,
+    'palette': state.palette.name,
+    'reducedMotion': state.reducedMotion,
+    'onboardingComplete': state.onboardingComplete,
+    'gaplessPlayback': state.gaplessPlayback,
+    'pauseOnUnplug': state.pauseOnUnplug,
+  });
+
+  void _update(AppSettingsState next) {
+    state = next;
+    _persist();
+  }
+
+  void setThemeMode(ThemeMode mode) => _update(state.copyWith(themeMode: mode));
+  void setPalette(HangoutPalette palette) =>
+      _update(state.copyWith(palette: palette));
   void setReducedMotion(bool value) =>
-      state = state.copyWith(reducedMotion: value);
-  void completeOnboarding(MediaPermissionState permission) => state = state.copyWith(
-        onboardingComplete: true,
-        permissionState: permission,
-      );
+      _update(state.copyWith(reducedMotion: value));
+  void completeOnboarding(MediaPermissionState permission) => _update(
+    state.copyWith(onboardingComplete: true, permissionState: permission),
+  );
   void setPermissionState(MediaPermissionState permission) =>
       state = state.copyWith(permissionState: permission);
   void setLibraryLoadState(LibraryLoadState loadState) =>
       state = state.copyWith(libraryLoadState: loadState);
-  void setDiscoverOffline(bool offline) =>
-      state = state.copyWith(discoverOffline: offline);
   void setAudioEffectsSupported(bool supported) =>
       state = state.copyWith(audioEffectsSupported: supported);
   void setGaplessPlayback(bool value) =>
-      state = state.copyWith(gaplessPlayback: value);
+      _update(state.copyWith(gaplessPlayback: value));
   void setPauseOnUnplug(bool value) =>
-      state = state.copyWith(pauseOnUnplug: value);
+      _update(state.copyWith(pauseOnUnplug: value));
 
+  /// Purchases go through Google Play Billing only. Until the Play Console
+  /// product is configured there is no gateway, and the honest answer is
+  /// "unavailable" — premium is never granted without a verified purchase.
   Future<void> purchasePremium() async {
+    final gateway = ref.read(billingGatewayProvider);
+    if (gateway == null) {
+      state = state.copyWith(premiumState: PremiumPurchaseState.unavailable);
+      return;
+    }
     state = state.copyWith(premiumState: PremiumPurchaseState.pending);
-    await Future<void>.delayed(const Duration(milliseconds: 600));
-    state = state.copyWith(premiumState: PremiumPurchaseState.purchased);
+    state = state.copyWith(premiumState: await gateway.purchaseLifetime());
   }
 
   Future<void> restorePremium() async {
+    final gateway = ref.read(billingGatewayProvider);
+    if (gateway == null) {
+      state = state.copyWith(premiumState: PremiumPurchaseState.unavailable);
+      return;
+    }
     state = state.copyWith(premiumState: PremiumPurchaseState.pending);
-    await Future<void>.delayed(const Duration(milliseconds: 400));
-    state = state.copyWith(premiumState: PremiumPurchaseState.purchased);
+    state = state.copyWith(premiumState: await gateway.restorePurchases());
   }
-
-  void resetPremiumForTesting() =>
-      state = state.copyWith(premiumState: PremiumPurchaseState.notPurchased);
 }
 
 final appSettingsProvider =
     NotifierProvider<AppSettingsNotifier, AppSettingsState>(
-  AppSettingsNotifier.new,
-);
+      AppSettingsNotifier.new,
+    );
+
+// ---------------------------------------------------------------------------
+// Library
+// ---------------------------------------------------------------------------
 
 @immutable
 class LibraryState {
@@ -150,6 +221,16 @@ class LibraryState {
     }
   }
 
+  /// Local tracks whose genre/title matches any keyword (for listening modes).
+  List<Track> matching(List<String> keywords) {
+    if (keywords.isEmpty) return const [];
+    final keys = keywords.map((k) => k.toLowerCase()).toList();
+    return tracks.where((t) {
+      final hay = '${t.genre} ${t.album} ${t.title}'.toLowerCase();
+      return keys.any(hay.contains);
+    }).toList();
+  }
+
   LibraryState copyWith({
     List<Track>? tracks,
     Set<String>? favoriteIds,
@@ -170,12 +251,57 @@ class LibraryState {
 }
 
 class LibraryNotifier extends Notifier<LibraryState> {
+  static const _key = 'library.user.v1';
+
   @override
-  LibraryState build() => const LibraryState(
-        tracks: DevFixtures.tracks,
-        favoriteIds: {'trk_1', 'trk_2', 'trk_7'},
-        playlists: DevFixtures.playlists,
-      );
+  LibraryState build() {
+    final json = ref.read(prefsStoreProvider).getJson(_key);
+    if (json is! Map) {
+      return const LibraryState(tracks: [], favoriteIds: {}, playlists: []);
+    }
+    final playlists = (json['playlists'] as List? ?? const [])
+        .whereType<Map>()
+        .map(
+          (m) => Playlist(
+            id: '${m['id']}',
+            name: '${m['name']}',
+            description: '${m['description'] ?? ''}',
+            trackIds: (m['trackIds'] as List? ?? const [])
+                .map((e) => '$e')
+                .toList(),
+            artworkSeed: '${m['name']}',
+          ),
+        )
+        .toList();
+    return LibraryState(
+      tracks: const [],
+      favoriteIds: (json['favorites'] as List? ?? const [])
+          .map((e) => '$e')
+          .toSet(),
+      playlists: playlists,
+      excludedFolders: (json['excluded'] as List? ?? const [])
+          .map((e) => '$e')
+          .toList(),
+    );
+  }
+
+  void _persist() => ref.read(prefsStoreProvider).setJson(_key, {
+    'favorites': state.favoriteIds.toList(),
+    'excluded': state.excludedFolders,
+    'playlists': state.playlists
+        .map(
+          (p) => {
+            'id': p.id,
+            'name': p.name,
+            'description': p.description,
+            'trackIds': p.trackIds,
+          },
+        )
+        .toList(),
+  });
+
+  /// Replaces tracks (used by the MediaStore scan and by tests).
+  void setTracks(List<Track> tracks) => state = state.copyWith(tracks: tracks);
 
   void toggleFavorite(String trackId) {
     final next = Set<String>.from(state.favoriteIds);
@@ -183,6 +309,19 @@ class LibraryNotifier extends Notifier<LibraryState> {
       next.remove(trackId);
     }
     state = state.copyWith(favoriteIds: next);
+    _persist();
+  }
+
+  /// Scans only when audio permission is already granted (no prompt).
+  Future<void> refreshIfPermitted() async {
+    final bridge = LibraryBridge();
+    if (await bridge.hasAudioPermission()) {
+      await scanDeviceLibrary();
+    } else {
+      ref
+          .read(appSettingsProvider.notifier)
+          .setPermissionState(MediaPermissionState.notRequested);
+    }
   }
 
   Future<void> scanDeviceLibrary() async {
@@ -197,23 +336,18 @@ class LibraryNotifier extends Notifier<LibraryState> {
         return;
       }
     }
-    ref
-        .read(appSettingsProvider.notifier)
-        .setPermissionState(MediaPermissionState.granted);
-    ref
-        .read(appSettingsProvider.notifier)
-        .setLibraryLoadState(LibraryLoadState.loading);
-    final scanned = await bridge.scanMediaStore();
-    if (scanned.isNotEmpty) {
+    final settings = ref.read(appSettingsProvider.notifier);
+    settings.setPermissionState(MediaPermissionState.granted);
+    settings.setLibraryLoadState(LibraryLoadState.loading);
+    try {
+      final scanned = await bridge.scanMediaStore();
       state = state.copyWith(tracks: scanned);
+      settings.setLibraryLoadState(
+        scanned.isEmpty ? LibraryLoadState.empty : LibraryLoadState.ready,
+      );
+    } catch (_) {
+      settings.setLibraryLoadState(LibraryLoadState.error);
     }
-    ref
-        .read(appSettingsProvider.notifier)
-        .setLibraryLoadState(
-          state.tracks.isEmpty
-              ? LibraryLoadState.empty
-              : LibraryLoadState.ready,
-        );
   }
 
   void setSearchQuery(String query) =>
@@ -230,6 +364,7 @@ class LibraryNotifier extends Notifier<LibraryState> {
       next.add(folder);
     }
     state = state.copyWith(excludedFolders: next);
+    _persist();
   }
 
   void createPlaylist(String name, String description) {
@@ -245,6 +380,7 @@ class LibraryNotifier extends Notifier<LibraryState> {
       artworkSeed: trimmed,
     );
     state = state.copyWith(playlists: [...state.playlists, created]);
+    _persist();
   }
 
   void addTrackToPlaylist(String playlistId, String trackId) {
@@ -253,6 +389,7 @@ class LibraryNotifier extends Notifier<LibraryState> {
       return pl.copyWith(trackIds: [...pl.trackIds, trackId]);
     }).toList();
     state = state.copyWith(playlists: updated);
+    _persist();
   }
 
   void removeTrackFromPlaylist(String playlistId, String trackId) {
@@ -263,6 +400,7 @@ class LibraryNotifier extends Notifier<LibraryState> {
       );
     }).toList();
     state = state.copyWith(playlists: updated);
+    _persist();
   }
 }
 
@@ -270,16 +408,27 @@ final libraryProvider = NotifierProvider<LibraryNotifier, LibraryState>(
   LibraryNotifier.new,
 );
 
+// ---------------------------------------------------------------------------
+// Player (local tracks + live radio through one Media3 session)
+// ---------------------------------------------------------------------------
+
+enum PlaybackStatus { idle, buffering, playing, paused, reconnecting, error }
+
 @immutable
 class PlayerState {
   const PlayerState({
     required this.queue,
     this.currentIndex = 0,
     this.isPlaying = false,
-    this.position = const Duration(minutes: 1, seconds: 42),
+    this.position = Duration.zero,
     this.shuffle = false,
     this.repeatMode = PlaybackRepeatMode.off,
     this.sleepTimerMinutes,
+    this.sleepTimerEndsAt,
+    this.station,
+    this.status = PlaybackStatus.idle,
+    this.liveTitle,
+    this.errorMessage,
   });
 
   final List<Track> queue;
@@ -289,17 +438,32 @@ class PlayerState {
   final bool shuffle;
   final PlaybackRepeatMode repeatMode;
   final int? sleepTimerMinutes;
+  final DateTime? sleepTimerEndsAt;
 
-  Track? get currentTrack =>
-      (currentIndex >= 0 && currentIndex < queue.length)
-          ? queue[currentIndex]
-          : null;
+  /// Set while a live station is the active source.
+  final RadioStation? station;
+  final PlaybackStatus status;
+
+  /// "Now playing" text broadcast by the station, if any.
+  final String? liveTitle;
+  final String? errorMessage;
+
+  bool get isRadio => station != null;
+  bool get hasMedia => station != null || currentTrack != null;
+
+  Track? get currentTrack => station != null
+      ? null
+      : (currentIndex >= 0 && currentIndex < queue.length)
+      ? queue[currentIndex]
+      : null;
 
   double get progress {
     final track = currentTrack;
     if (track == null || track.duration.inMilliseconds == 0) return 0;
-    return (position.inMilliseconds / track.duration.inMilliseconds)
-        .clamp(0.0, 1.0);
+    return (position.inMilliseconds / track.duration.inMilliseconds).clamp(
+      0.0,
+      1.0,
+    );
   }
 
   PlayerState copyWith({
@@ -310,7 +474,15 @@ class PlayerState {
     bool? shuffle,
     PlaybackRepeatMode? repeatMode,
     int? sleepTimerMinutes,
+    DateTime? sleepTimerEndsAt,
     bool clearSleepTimer = false,
+    RadioStation? station,
+    bool clearStation = false,
+    PlaybackStatus? status,
+    String? liveTitle,
+    bool clearLiveTitle = false,
+    String? errorMessage,
+    bool clearError = false,
   }) {
     return PlayerState(
       queue: queue ?? this.queue,
@@ -319,25 +491,148 @@ class PlayerState {
       position: position ?? this.position,
       shuffle: shuffle ?? this.shuffle,
       repeatMode: repeatMode ?? this.repeatMode,
-      sleepTimerMinutes:
-          clearSleepTimer ? null : (sleepTimerMinutes ?? this.sleepTimerMinutes),
+      sleepTimerMinutes: clearSleepTimer
+          ? null
+          : (sleepTimerMinutes ?? this.sleepTimerMinutes),
+      sleepTimerEndsAt: clearSleepTimer
+          ? null
+          : (sleepTimerEndsAt ?? this.sleepTimerEndsAt),
+      station: clearStation ? null : (station ?? this.station),
+      status: status ?? this.status,
+      liveTitle: clearLiveTitle ? null : (liveTitle ?? this.liveTitle),
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
 }
 
+/// Called when a station starts or fails, so radio state (recents, failures,
+/// click counting) can react without a circular dependency.
+typedef StationListener = void Function(RadioStation station, bool failed);
+
+final stationListenerProvider = Provider<StationListener?>((ref) => null);
+
 class PlayerNotifier extends Notifier<PlayerState> {
   Timer? _ticker;
-  final PlaybackBridge _bridge = PlaybackBridge();
+  Timer? _sleepTimer;
+  Timer? _retryTimer;
+  StreamSubscription<NativePlaybackEvent>? _events;
+  late final PlaybackBridge _bridge = ref.read(playbackBridgeProvider);
+  bool _nativeActive = false;
+  int _retries = 0;
+
+  /// Backoff between reconnect attempts for a dropped live stream.
+  static const retryDelays = [
+    Duration(seconds: 2),
+    Duration(seconds: 5),
+    Duration(seconds: 10),
+  ];
 
   @override
   PlayerState build() {
-    ref.onDispose(() => _ticker?.cancel());
-    return PlayerState(queue: DevFixtures.tracks);
+    ref.onDispose(() {
+      _ticker?.cancel();
+      _sleepTimer?.cancel();
+      _retryTimer?.cancel();
+      _events?.cancel();
+    });
+    if (ref.read(nativePlaybackAvailableProvider)) {
+      try {
+        _events = _bridge.events.listen(_onNativeEvent, onError: (_) {});
+      } catch (_) {
+        // No native player (tests / desktop).
+      }
+    }
+    return const PlayerState(queue: []);
   }
+
+  // -- Native events ---------------------------------------------------------
+
+  void _onNativeEvent(NativePlaybackEvent e) {
+    final station = state.station;
+    if (station != null) {
+      if (e.mediaId != null && e.mediaId != 'radio:${station.uuid}') return;
+      if (e.hasError) {
+        _handleStreamError(station, e.errorMessage ?? 'Stream error');
+        return;
+      }
+      final status = e.state == 'buffering'
+          ? (state.status == PlaybackStatus.reconnecting
+                ? PlaybackStatus.reconnecting
+                : PlaybackStatus.buffering)
+          : e.isPlaying
+          ? PlaybackStatus.playing
+          : (e.state == 'idle' &&
+                !e.isPlaying &&
+                state.status == PlaybackStatus.error)
+          ? PlaybackStatus.error
+          : PlaybackStatus.paused;
+      if (e.isPlaying && _retries > 0) _retries = 0;
+      if (e.isPlaying) {
+        ref.read(stationListenerProvider)?.call(station, false);
+      }
+      state = state.copyWith(
+        isPlaying: e.isPlaying,
+        status: status,
+        liveTitle: e.streamTitle,
+        clearLiveTitle: e.streamTitle == null,
+        clearError: e.isPlaying,
+      );
+      return;
+    }
+
+    if (e.hasError) {
+      state = state.copyWith(
+        isPlaying: false,
+        status: PlaybackStatus.error,
+        errorMessage: 'This file could not be played.',
+      );
+      return;
+    }
+    var idx = state.currentIndex;
+    if (e.mediaId != null) {
+      final found = state.queue.indexWhere((t) => t.id == e.mediaId);
+      if (found >= 0) idx = found;
+    }
+    state = state.copyWith(
+      currentIndex: idx,
+      isPlaying: e.isPlaying,
+      position: e.position,
+      status: e.isPlaying
+          ? PlaybackStatus.playing
+          : (e.state == 'buffering'
+                ? PlaybackStatus.buffering
+                : PlaybackStatus.paused),
+    );
+  }
+
+  void _handleStreamError(RadioStation station, String message) {
+    if (_retries < retryDelays.length) {
+      final delay = retryDelays[_retries++];
+      state = state.copyWith(
+        isPlaying: false,
+        status: PlaybackStatus.reconnecting,
+        errorMessage: 'Connection dropped. Reconnecting…',
+      );
+      _retryTimer?.cancel();
+      _retryTimer = Timer(delay, () {
+        if (state.station?.uuid == station.uuid) _startStream(station);
+      });
+      return;
+    }
+    _retries = 0;
+    state = state.copyWith(
+      isPlaying: false,
+      status: PlaybackStatus.error,
+      errorMessage: 'This station isn\'t responding right now.',
+    );
+    ref.read(stationListenerProvider)?.call(station, true);
+  }
+
+  // -- Local fallback ticker (only when no native player exists) -------------
 
   void _syncTicker() {
     _ticker?.cancel();
-    if (!state.isPlaying || state.currentTrack == null) return;
+    if (_nativeActive || !state.isPlaying || state.currentTrack == null) return;
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       final track = state.currentTrack;
       if (track == null) return;
@@ -350,7 +645,10 @@ class PlayerNotifier extends Notifier<PlayerState> {
     });
   }
 
-  void playTrack(Track track, {List<Track>? newQueue}) {
+  // -- Commands ---------------------------------------------------------------
+
+  Future<void> playTrack(Track track, {List<Track>? newQueue}) async {
+    _retryTimer?.cancel();
     final q = newQueue ?? state.queue;
     var idx = q.indexWhere((t) => t.id == track.id);
     List<Track> targetQueue = q;
@@ -363,57 +661,135 @@ class PlayerNotifier extends Notifier<PlayerState> {
       currentIndex: idx,
       isPlaying: true,
       position: Duration.zero,
+      clearStation: true,
+      clearLiveTitle: true,
+      clearError: true,
+      status: PlaybackStatus.buffering,
     );
-    _bridge.setQueue(targetQueue, idx);
+    _nativeActive = await _bridge.setQueue(targetQueue, idx);
+    if (!_nativeActive) {
+      state = state.copyWith(status: PlaybackStatus.playing);
+    }
     _syncTicker();
   }
 
+  Future<void> playStation(RadioStation station) async {
+    _ticker?.cancel();
+    _retryTimer?.cancel();
+    _retries = 0;
+    state = state.copyWith(
+      station: station,
+      isPlaying: false,
+      position: Duration.zero,
+      status: PlaybackStatus.buffering,
+      clearLiveTitle: true,
+      clearError: true,
+    );
+    await _startStream(station);
+  }
+
+  Future<void> _startStream(RadioStation station) async {
+    final subtitle = station.descriptor.isNotEmpty
+        ? station.descriptor
+        : station.placeLabel;
+    _nativeActive = await _bridge.playStream(
+      id: 'radio:${station.uuid}',
+      url: station.streamUrl,
+      title: station.name,
+      subtitle: subtitle,
+      artworkUrl: station.faviconUrl.isEmpty ? null : station.faviconUrl,
+      isHls: station.isHls,
+    );
+    if (!_nativeActive && state.station?.uuid == station.uuid) {
+      // No native player (tests/desktop): reflect the intent honestly.
+      state = state.copyWith(isPlaying: true, status: PlaybackStatus.playing);
+      ref.read(stationListenerProvider)?.call(station, false);
+    }
+  }
+
+  void retryStation() {
+    final s = state.station;
+    if (s != null) playStation(s);
+  }
+
   void togglePlayPause() {
-    if (state.currentTrack == null) return;
+    if (!state.hasMedia) return;
     final nextPlaying = !state.isPlaying;
-    state = state.copyWith(isPlaying: nextPlaying);
+    if (state.isRadio && state.status == PlaybackStatus.error) {
+      retryStation();
+      return;
+    }
+    state = state.copyWith(
+      isPlaying: nextPlaying,
+      status: nextPlaying ? PlaybackStatus.playing : PlaybackStatus.paused,
+    );
     if (nextPlaying) {
-      _bridge.play();
+      if (state.isRadio) {
+        // Live streams resume at the live edge rather than a stale buffer.
+        _startStream(state.station!);
+      } else {
+        _bridge.play();
+      }
     } else {
       _bridge.pause();
     }
     _syncTicker();
   }
 
+  void stopRadio() {
+    _retryTimer?.cancel();
+    _bridge.stop();
+    state = state.copyWith(
+      clearStation: true,
+      isPlaying: false,
+      status: PlaybackStatus.idle,
+      clearLiveTitle: true,
+      clearError: true,
+    );
+  }
+
   void seek(Duration position) {
     final track = state.currentTrack;
     if (track == null) return;
     final clamped = Duration(
-      milliseconds: position.inMilliseconds.clamp(0, track.duration.inMilliseconds),
+      milliseconds: position.inMilliseconds.clamp(
+        0,
+        track.duration.inMilliseconds,
+      ),
     );
     state = state.copyWith(position: clamped);
     _bridge.seek(clamped);
   }
 
   void skipNext() {
-    if (state.queue.isEmpty) return;
+    if (state.isRadio || state.queue.isEmpty) return;
+    if (_nativeActive) {
+      _bridge.skipNext();
+      return;
+    }
     final nextIdx = (state.currentIndex + 1) % state.queue.length;
-    state = state.copyWith(
-      currentIndex: nextIdx,
-      position: Duration.zero,
-    );
+    state = state.copyWith(currentIndex: nextIdx, position: Duration.zero);
   }
 
   void skipPrevious() {
-    if (state.queue.isEmpty) return;
+    if (state.isRadio || state.queue.isEmpty) return;
     if (state.position.inSeconds > 3) {
       seek(Duration.zero);
       return;
     }
+    if (_nativeActive) {
+      _bridge.skipPrevious();
+      return;
+    }
     final prevIdx =
         (state.currentIndex - 1 + state.queue.length) % state.queue.length;
-    state = state.copyWith(
-      currentIndex: prevIdx,
-      position: Duration.zero,
-    );
+    state = state.copyWith(currentIndex: prevIdx, position: Duration.zero);
   }
 
-  void toggleShuffle() => state = state.copyWith(shuffle: !state.shuffle);
+  void toggleShuffle() {
+    state = state.copyWith(shuffle: !state.shuffle);
+    _bridge.setShuffle(state.shuffle);
+  }
 
   void cycleRepeatMode() {
     final next = switch (state.repeatMode) {
@@ -422,6 +798,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
       PlaybackRepeatMode.one => PlaybackRepeatMode.off,
     };
     state = state.copyWith(repeatMode: next);
+    _bridge.setRepeatMode(next);
   }
 
   void reorderQueue(int oldIndex, int newIndex) {
@@ -472,11 +849,22 @@ class PlayerNotifier extends Notifier<PlayerState> {
     );
   }
 
+  /// A real timer: pauses playback when it fires.
   void setSleepTimer(int? minutes) {
+    _sleepTimer?.cancel();
+    if (minutes == null) {
+      state = state.copyWith(clearSleepTimer: true);
+      return;
+    }
+    final endsAt = DateTime.now().add(Duration(minutes: minutes));
     state = state.copyWith(
       sleepTimerMinutes: minutes,
-      clearSleepTimer: minutes == null,
+      sleepTimerEndsAt: endsAt,
     );
+    _sleepTimer = Timer(Duration(minutes: minutes), () {
+      if (state.isPlaying) togglePlayPause();
+      state = state.copyWith(clearSleepTimer: true);
+    });
   }
 }
 
@@ -484,15 +872,19 @@ final playerProvider = NotifierProvider<PlayerNotifier, PlayerState>(
   PlayerNotifier.new,
 );
 
+// ---------------------------------------------------------------------------
+// Audio Studio
+// ---------------------------------------------------------------------------
+
 @immutable
 class AudioStudioState {
   const AudioStudioState({
-    this.eqEnabled = true,
-    this.activePresetId = 'bass',
-    this.bandsDb = const [6, 5, 4, 2, 0, -1, 0, 1, 2, 2],
-    this.presets = DevFixtures.eqPresets,
-    this.bassBoostEnabled = true,
-    this.bassBoostStrength = 0.6,
+    this.eqEnabled = false,
+    this.activePresetId = 'flat',
+    this.bandsDb = const [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    this.presets = EqDefaults.presets,
+    this.bassBoostEnabled = false,
+    this.bassBoostStrength = 0.4,
     this.virtualizerEnabled = false,
   });
 
@@ -534,6 +926,13 @@ class AudioStudioNotifier extends Notifier<AudioStudioState> {
   void toggleEq(bool enabled) {
     state = state.copyWith(eqEnabled: enabled);
     _bridge.setEqEnabled(enabled);
+    if (enabled) _pushBands();
+  }
+
+  void _pushBands() {
+    for (var i = 0; i < state.bandsDb.length; i++) {
+      _bridge.setBandGain(i, state.bandsDb[i]);
+    }
   }
 
   void selectPreset(EqPreset preset) {
@@ -541,9 +940,7 @@ class AudioStudioNotifier extends Notifier<AudioStudioState> {
       activePresetId: preset.id,
       bandsDb: List<double>.from(preset.bandsDb),
     );
-    for (var i = 0; i < preset.bandsDb.length; i++) {
-      _bridge.setBandGain(i, preset.bandsDb[i]);
-    }
+    _pushBands();
   }
 
   void setBandGain(int index, double db) {
@@ -578,6 +975,9 @@ class AudioStudioNotifier extends Notifier<AudioStudioState> {
       bassBoostStrength: 0.0,
       virtualizerEnabled: false,
     );
+    _pushBands();
+    _bridge.setBassBoost(false, 0);
+    _bridge.setVirtualizer(false);
   }
 
   void saveCustomPreset(String name) {
@@ -598,8 +998,8 @@ class AudioStudioNotifier extends Notifier<AudioStudioState> {
 
 final audioStudioProvider =
     NotifierProvider<AudioStudioNotifier, AudioStudioState>(
-  AudioStudioNotifier.new,
-);
+      AudioStudioNotifier.new,
+    );
 
 final wapCentralClientProvider = Provider<WapCentralClient>((ref) {
   return WapCentralClient();

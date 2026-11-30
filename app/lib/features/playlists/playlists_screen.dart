@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../core/state/hangout_providers.dart';
 import '../../design_system/components/hangout_artwork.dart';
 import '../../design_system/components/hangout_widgets.dart';
@@ -53,9 +54,7 @@ class PlaylistsScreen extends ConsumerWidget {
                         children: [
                           Text(
                             'FEATURED',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium
+                            style: Theme.of(context).textTheme.labelMedium
                                 ?.copyWith(
                                   color: c.accentSecondary,
                                   letterSpacing: 1.0,
@@ -131,7 +130,9 @@ class PlaylistsScreen extends ConsumerWidget {
             const SizedBox(height: HangoutSpacing.sm),
             TextField(
               controller: descCtrl,
-              decoration: const InputDecoration(labelText: 'Description (optional)'),
+              decoration: const InputDecoration(
+                labelText: 'Description (optional)',
+              ),
             ),
           ],
         ),

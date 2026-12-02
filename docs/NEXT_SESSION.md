@@ -1,4 +1,9 @@
-# Hangout — remaining work (paused 2026-12-02)
+# Hangout — status (updated 2026-12-02 evening)
+
+**All planned work is complete.** Store assets are in `store_assets/` (see its README). Only the external blockers below remain.
+
+<details><summary>Earlier pause notes</summary>
+
 
 Done and committed:
 - **Development:** Notification Center, Audio Studio, WAPCentral promotions (compact 100 dp Sponsored row), Play Billing Premium, Home/Settings banners, Play policy fixes. 87 tests pass.
@@ -14,6 +19,8 @@ Resume here:
 3. **Feature graphic:** 1024×500, saved to `store_assets/feature_graphic.png`.
 4. **Promo Reels video:** 1080×1920, 15–30 s. Use real screen recordings (adb screenrecord falls back to 720×1280 on this phone), with motion graphics and original music synthesized with ffmpeg. Saved to `store_assets/reels/`.
 5. **Docs and commit:** update the release report and changelog, then commit.
+
+</details>
 
 External blockers (for the user):
 - Create the Play Console in-app product `hangout_premium_lifetime`.

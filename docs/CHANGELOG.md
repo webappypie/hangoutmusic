@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-02 — Branding & store assets
+- New adaptive launcher icon (incl. themed/monochrome) and animated brand splash with seamless Android 12+ hand-off.
+- 8 Play Store screenshots, 1024×500 feature graphic and a 26 s Reels promo with an original soundtrack, all built from real device captures (`store_assets/`, scripts in `tools/branding/`).
+
 ## 2026-12-02 — 1.2: Notification Center, Audio Studio, WAPCentral promotions, Premium
 - Header: notification bell (unread badge) + Settings gear; bottom "You" tab replaced by **Studio**.
 - Notification Center (FileZen-style list/detail) fed by WAPCentral; read sync; FCM push with opt-in permission.

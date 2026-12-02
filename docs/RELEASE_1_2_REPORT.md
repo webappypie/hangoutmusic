@@ -84,3 +84,15 @@ cd app
 flutter run --release --dart-define-from-file=dart_defines/wapcentral.json
 ```
 Without the defines file the app runs normally with all WAPCentral features hidden.
+
+## 6. Branding, splash and store assets (2026-12-02/03)
+
+| Item | Status | Evidence |
+|---|---|---|
+| Launcher icon: adaptive (background + foreground + **monochrome** for Android 13 themed icons), round, legacy densities, 512 px Play icon | DONE_VERIFIED | `store_assets/icon_preview.png`; checked on the device's MIUI launcher, where the mark was shrunk to clear MIUI's tighter mask |
+| Animated splash: Android 12+ system splash (same night colour and mark) → Flutter `AnimatedSplash` (live equalizer bars, radio ripples, wordmark, tagline "Music That Moves With You", dissolve into Home; reduced motion → short fade; tap to skip) | DONE_VERIFIED | Cold-start screen recordings. The hand-off had a blank frame and a dimmed mark; fixed by keeping the mark in the window background and removing the system splash exit fade |
+| Play Store screenshots, 8 × 1080×1920 | DONE | `store_assets/screenshots/` (genuine device captures) |
+| Feature graphic 1024×500 | DONE | `store_assets/feature_graphic.png` |
+| Promo Reels video 1080×1920, 26 s, original soundtrack | DONE | `store_assets/reels/hangout_reel_1080x1920.mp4` |
+
+Live WAPCentral check (2026-12-02): the promotion endpoint now returns `enabled: false`, and the app hides the Sponsored row, so the "disabled in WAPCentral → hidden" requirement is confirmed against production.

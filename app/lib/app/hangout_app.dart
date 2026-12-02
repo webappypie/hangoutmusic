@@ -10,13 +10,21 @@ import '../core/promotions/promotion_service.dart';
 import '../core/services/wapcentral_client.dart';
 import '../core/state/hangout_providers.dart';
 import '../design_system/theme.dart';
+import 'animated_splash.dart';
 import 'router.dart';
 
 class HangoutApp extends ConsumerStatefulWidget {
-  const HangoutApp({super.key, this.appServices = false});
+  const HangoutApp({
+    super.key,
+    this.appServices = false,
+    this.showSplash = false,
+  });
 
   /// Starts network services (WAPCentral, FCM, Play Billing). Off in tests.
   final bool appServices;
+
+  /// Plays the animated brand splash on cold start. Off in tests.
+  final bool showSplash;
 
   @override
   ConsumerState<HangoutApp> createState() => _HangoutAppState();
@@ -26,6 +34,7 @@ class _HangoutAppState extends ConsumerState<HangoutApp> {
   AppLifecycleListener? _lifecycle;
   StreamSubscription<String>? _pushOpens;
   ServiceStatusData _service = ServiceStatusData.failOpen();
+  late bool _splash = widget.showSplash;
 
   @override
   void initState() {
@@ -98,6 +107,8 @@ class _HangoutAppState extends ConsumerState<HangoutApp> {
             children: [
               child ?? const SizedBox.shrink(),
               if (!_service.enabled) _ServicePaused(status: _service),
+              if (_splash)
+                AnimatedSplash(onDone: () => setState(() => _splash = false)),
             ],
           ),
         );

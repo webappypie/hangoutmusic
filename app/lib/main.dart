@@ -25,7 +25,7 @@ Future<void> main() async {
         if (android) billingGatewayProvider.overrideWithValue(PlayBillingGateway()),
         promotionServiceProvider.overrideWithValue(PromotionService()),
       ],
-      child: const HangoutApp(appServices: true),
+      child: const HangoutApp(appServices: true, showSplash: true),
     ),
   );
 }

@@ -327,6 +327,20 @@ void main() {
   });
 
   group('Screens', () {
+    testWidgets('animated splash shows the brand, then reveals the app', (tester) async {
+      final c = ProviderContainer(overrides: testOverrides(store: onboardedStore()));
+      addTearDown(c.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(container: c, child: const HangoutApp(showSplash: true)),
+      );
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(find.text('Hangout'), findsOneWidget);
+      expect(find.text('MUSIC THAT MOVES WITH YOU'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text('MUSIC THAT MOVES WITH YOU'), findsNothing);
+      expect(find.byKey(const Key('home_settings')), findsOneWidget);
+    });
+
     testWidgets('bell shows unread count and opens the Notification Center', (tester) async {
       final store = onboardedStore();
       store.setJson('notifications.v1', [

@@ -1,18 +1,32 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/notifications/notification_center.dart';
+import '../core/notifications/notification_links.dart';
+import '../core/notifications/push_service.dart';
+import '../core/promotions/promotion_service.dart';
+import '../core/services/wapcentral_client.dart';
 import '../core/state/hangout_providers.dart';
 import '../design_system/theme.dart';
 import 'router.dart';
 
 class HangoutApp extends ConsumerStatefulWidget {
-  const HangoutApp({super.key});
+  const HangoutApp({super.key, this.appServices = false});
+
+  /// Starts network services (WAPCentral, FCM, Play Billing). Off in tests.
+  final bool appServices;
 
   @override
   ConsumerState<HangoutApp> createState() => _HangoutAppState();
 }
 
 class _HangoutAppState extends ConsumerState<HangoutApp> {
+  AppLifecycleListener? _lifecycle;
+  StreamSubscription<String>? _pushOpens;
+  ServiceStatusData _service = ServiceStatusData.failOpen();
+
   @override
   void initState() {
     super.initState();
@@ -21,7 +35,45 @@ class _HangoutAppState extends ConsumerState<HangoutApp> {
       if (ref.read(nativePlaybackAvailableProvider)) {
         ref.read(libraryProvider.notifier).refreshIfPermitted();
       }
+      if (widget.appServices) _startServices();
     });
+  }
+
+  /// Everything here is fire-and-forget: none of it blocks the first frame,
+  /// playback or the library, and every failure degrades to "hidden".
+  void _startServices() {
+    unawaited(_checkService());
+    unawaited(ref.read(appSettingsProvider.notifier).refreshEntitlement());
+    unawaited(ref.read(promotionServiceProvider).start());
+    unawaited(ref.read(notificationCenterProvider.notifier).sync());
+    final push = ref.read(pushServiceProvider);
+    _pushOpens = push.openRequests.listen((id) {
+      final router = ref.read(routerProvider);
+      router.push(id.isEmpty ? '/notifications' : '/notifications/${Uri.encodeComponent(id)}');
+    });
+    unawaited(push.start());
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        unawaited(_checkService());
+        unawaited(ref.read(promotionServiceProvider).refresh());
+        unawaited(ref.read(notificationCenterProvider.notifier).sync());
+      },
+    );
+  }
+
+  /// WAPCentral remote service control. Fails open on any error.
+  Future<void> _checkService() async {
+    final status = await ref.read(wapCentralClientProvider).checkServiceStatus();
+    if (mounted && status.enabled != _service.enabled) {
+      setState(() => _service = status);
+    }
+  }
+
+  @override
+  void dispose() {
+    _lifecycle?.dispose();
+    _pushOpens?.cancel();
+    super.dispose();
   }
 
   @override
@@ -42,9 +94,43 @@ class _HangoutAppState extends ConsumerState<HangoutApp> {
           data: mq.copyWith(
             disableAnimations: mq.disableAnimations || settings.reducedMotion,
           ),
-          child: child ?? const SizedBox.shrink(),
+          child: Stack(
+            children: [
+              child ?? const SizedBox.shrink(),
+              if (!_service.enabled) _ServicePaused(status: _service),
+            ],
+          ),
         );
       },
+    );
+  }
+}
+
+/// Shown only when WAPCentral explicitly disables the service; lifts
+/// automatically on the next foreground check once it is re-enabled.
+class _ServicePaused extends StatelessWidget {
+  const _ServicePaused({required this.status});
+  final ServiceStatusData status;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      child: Material(
+        color: Colors.black54,
+        child: Center(
+          child: AlertDialog(
+            title: Text(status.title),
+            content: Text(status.message),
+            actions: [
+              FilledButton(
+                onPressed: () => openLink(context, status.destinationUrl),
+                child: Text(status.buttonText),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

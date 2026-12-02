@@ -109,6 +109,10 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
       onboardingComplete: json['onboardingComplete'] == true,
       gaplessPlayback: json['gaplessPlayback'] != false,
       pauseOnUnplug: json['pauseOnUnplug'] != false,
+      // Cached Play entitlement; re-verified with Play by refreshEntitlement().
+      premiumState: json['premium'] == true
+          ? PremiumPurchaseState.purchased
+          : PremiumPurchaseState.notPurchased,
     );
   }
 
@@ -119,6 +123,7 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
     'onboardingComplete': state.onboardingComplete,
     'gaplessPlayback': state.gaplessPlayback,
     'pauseOnUnplug': state.pauseOnUnplug,
+    'premium': state.isPremium,
   });
 
   void _update(AppSettingsState next) {
@@ -145,9 +150,9 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
   void setPauseOnUnplug(bool value) =>
       _update(state.copyWith(pauseOnUnplug: value));
 
-  /// Purchases go through Google Play Billing only. Until the Play Console
-  /// product is configured there is no gateway, and the honest answer is
-  /// "unavailable" — premium is never granted without a verified purchase.
+  /// Purchases go through Google Play Billing only. Without a gateway (tests,
+  /// non-Play builds) the honest answer is "unavailable": Premium is never
+  /// granted without a purchase Play reports as owned.
   Future<void> purchasePremium() async {
     final gateway = ref.read(billingGatewayProvider);
     if (gateway == null) {
@@ -155,7 +160,7 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
       return;
     }
     state = state.copyWith(premiumState: PremiumPurchaseState.pending);
-    state = state.copyWith(premiumState: await gateway.purchaseLifetime());
+    _applyPremium(await gateway.purchaseLifetime());
   }
 
   Future<void> restorePremium() async {
@@ -165,9 +170,34 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
       return;
     }
     state = state.copyWith(premiumState: PremiumPurchaseState.pending);
-    state = state.copyWith(premiumState: await gateway.restorePurchases());
+    final result = await gateway.restorePurchases();
+    _applyPremium(
+      result == PremiumPurchaseState.unavailable
+          ? PremiumPurchaseState.unavailable
+          : result,
+    );
   }
+
+  /// Startup check: Play is the source of truth. If Play can't be reached the
+  /// cached entitlement stays as it was (offline users keep Premium).
+  Future<void> refreshEntitlement() async {
+    final gateway = ref.read(billingGatewayProvider);
+    if (gateway == null) return;
+    gateway.updates.listen(_applyPremium);
+    final result = await gateway.queryEntitlement();
+    if (result == PremiumPurchaseState.unavailable) return;
+    if (result == PremiumPurchaseState.pending && state.isPremium) return;
+    _applyPremium(result);
+  }
+
+  void _applyPremium(PremiumPurchaseState s) => _update(state.copyWith(premiumState: s));
 }
+
+/// Localized Lifetime price from Google Play, when the product is available.
+final premiumPriceProvider = FutureProvider<String?>((ref) async {
+  final gateway = ref.watch(billingGatewayProvider);
+  return gateway?.lifetimePrice();
+});
 
 final appSettingsProvider =
     NotifierProvider<AppSettingsNotifier, AppSettingsState>(

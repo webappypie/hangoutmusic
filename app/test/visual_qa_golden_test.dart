@@ -157,24 +157,24 @@ void main() {
     );
   });
 
-  testWidgets('You — ember light medium', (tester) async {
+  testWidgets('Settings — ember light medium', (tester) async {
     await capture(
       tester,
-      name: 'you_ember_light_medium',
+      name: 'settings_ember_light_medium',
       size: const Size(412, 915),
       mode: ThemeMode.light,
       palette: HangoutPalette.ember,
-      navigate: (_) => tester.tap(find.text('You')),
+      navigate: (_) => tester.tap(find.byKey(const Key('home_settings'))),
     );
   });
 
-  testWidgets('Audio Studio — aurora dark medium', (tester) async {
+  testWidgets('Studio — aurora dark medium', (tester) async {
     await capture(
       tester,
-      name: 'audio_studio_aurora_dark_medium',
+      name: 'studio_aurora_dark_medium',
       size: const Size(412, 915),
       palette: HangoutPalette.aurora,
-      navigate: (_) => tester.tap(find.byTooltip('Audio Studio')),
+      navigate: (_) => tester.tap(find.text('Studio')),
     );
   });
 }

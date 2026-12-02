@@ -17,6 +17,9 @@ import '../features/radio/radio_screen.dart';
 import '../core/state/hangout_providers.dart';
 import '../features/settings/premium_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/notifications/notification_detail_screen.dart';
+import '../features/notifications/notifications_screen.dart';
+import '../features/studio/studio_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -40,6 +43,19 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const AudioStudioScreen(),
       ),
       GoRoute(path: '/premium', builder: (_, _) => const PremiumScreen()),
+      GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+      GoRoute(
+        path: '/notifications',
+        builder: (_, _) => const NotificationsScreen(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            builder: (_, state) => NotificationDetailScreen(
+              notificationId: state.pathParameters['id']!,
+            ),
+          ),
+        ],
+      ),
       GoRoute(
         path: '/playlists/:id',
         builder: (_, state) =>
@@ -84,8 +100,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/settings',
-                builder: (_, _) => const SettingsScreen(),
+                path: '/studio',
+                builder: (_, _) => const StudioScreen(),
               ),
             ],
           ),
@@ -140,9 +156,9 @@ class _HangoutShell extends StatelessWidget {
             label: 'Playlists',
           ),
           NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded),
-            label: 'You',
+            icon: Icon(Icons.graphic_eq_rounded),
+            selectedIcon: Icon(Icons.graphic_eq_rounded),
+            label: 'Studio',
           ),
         ],
       ),

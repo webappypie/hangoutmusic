@@ -47,6 +47,17 @@
             android:name="flutterEmbedding"
             android:value="2" />
 
+        <!-- Shares Audio Studio exports (app-private files) with apps the user picks. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.studio.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/studio_file_paths" />
+        </provider>
+
         <service
             android:name=".playback.HangoutPlaybackService"
             android:exported="true"

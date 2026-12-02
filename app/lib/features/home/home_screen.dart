@@ -5,12 +5,15 @@ import 'package:go_router/go_router.dart';
 import '../../core/context/listening_modes.dart';
 import '../../core/location/location_context.dart';
 import '../../core/models/music_models.dart';
+import '../../core/notifications/notification_center.dart';
 import '../../core/radio/radio_models.dart';
 import '../../core/radio/station_ranking.dart';
 import '../../core/state/hangout_providers.dart';
 import '../../core/state/radio_providers.dart';
 import '../../design_system/components/hangout_artwork.dart';
 import '../../design_system/tokens.dart';
+import '../premium/premium_banners.dart';
+import '../promotions/promotion_card.dart';
 import '../radio/location_sheet.dart';
 import '../radio/station_widgets.dart';
 
@@ -59,7 +62,9 @@ class HomeScreen extends ConsumerWidget {
               const SliverToBoxAdapter(child: _LocalRadioSection()),
               const SliverToBoxAdapter(child: _RecentStationsSection()),
               const SliverToBoxAdapter(child: _YourMusicSection()),
+              const SliverToBoxAdapter(child: PromotionSection()),
               const SliverToBoxAdapter(child: _WorldSection()),
+              const SliverToBoxAdapter(child: PremiumHomeBanner()),
               const SliverToBoxAdapter(child: _Attribution()),
               const SliverToBoxAdapter(
                 child: SizedBox(height: HangoutSpacing.xl),
@@ -91,6 +96,7 @@ class _Header extends ConsumerWidget {
         HangoutSpacing.xs,
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             child: Column(
@@ -102,12 +108,39 @@ class _Header extends ConsumerWidget {
               ],
             ),
           ),
+          const _BellButton(),
           IconButton(
-            onPressed: () => context.push('/audio-studio'),
-            tooltip: 'Audio Studio',
-            icon: Icon(Icons.tune_rounded, color: c.textSecondary),
+            key: const Key('home_settings'),
+            onPressed: () => context.push('/settings'),
+            tooltip: 'Settings',
+            icon: Icon(Icons.settings_outlined, color: c.textSecondary),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _BellButton extends ConsumerWidget {
+  const _BellButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final unread = ref.watch(unreadNotificationCountProvider);
+    return IconButton(
+      key: const Key('home_notifications'),
+      onPressed: () => context.push('/notifications'),
+      tooltip: unread == 0 ? 'Notifications' : 'Notifications, $unread unread',
+      icon: Badge(
+        isLabelVisible: unread > 0,
+        backgroundColor: c.accentSecondary,
+        textColor: c.onAccent,
+        label: Text(unread > 9 ? '9+' : '$unread'),
+        child: Icon(
+          unread > 0 ? Icons.notifications_rounded : Icons.notifications_none_rounded,
+          color: c.textSecondary,
+        ),
       ),
     );
   }

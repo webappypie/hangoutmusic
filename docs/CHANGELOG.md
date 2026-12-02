@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-02 — 1.2: Notification Center, Audio Studio, WAPCentral promotions, Premium
+- Header: notification bell (unread badge) + Settings gear; bottom "You" tab replaced by **Studio**.
+- Notification Center (FileZen-style list/detail) fed by WAPCentral; read sync; FCM push with opt-in permission.
+- Audio Studio: on-device trim, cut, split, merge (crossfade), mix, fades, volume, normalize; M4A/WAV export; Save to Music, Save as, Share.
+- WAPCentral promotions via `wap_promo_sdk` (RS256-verified, cache-first, frequency-capped) as a compact 100 dp Sponsored row; hidden when disabled/unavailable/Premium.
+- Real Google Play Billing for Lifetime Premium; Home banner + Settings card; accurate benefits.
+- Play policy review and fixes; WAPCentral service-control check; privacy disclosure updated.
+- 86 Flutter tests; 22 real-device scenarios (see `docs/RELEASE_1_2_REPORT.md`).
+
 ## 2026-11-30 — Location-aware rebuild ("Music That Moves With You")
 - Live internet radio (Radio Browser) with official discovery/failover, cache, ranking, favourites, recents, hide, data saver.
 - Opt-in coarse location resolved on-device; phone-region fallback; manual picker; honest regional labelling.

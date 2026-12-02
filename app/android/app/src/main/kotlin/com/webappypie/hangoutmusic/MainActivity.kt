@@ -23,6 +23,7 @@ import com.webappypie.hangoutmusic.location.CoarseAreaResolver
 import com.webappypie.hangoutmusic.mediastore.MediaStoreScanner
 import com.webappypie.hangoutmusic.playback.HangoutPlaybackService
 import com.webappypie.hangoutmusic.playback.PlaybackRegistry
+import com.webappypie.hangoutmusic.studio.StudioChannel
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -42,6 +43,7 @@ class MainActivity : FlutterActivity() {
         private const val PLAYBACK_EVENTS = "com.webappypie.hangoutmusic/playback_events"
         private const val AUDIO_EFFECTS_CHANNEL = "com.webappypie.hangoutmusic/audio_effects"
         private const val LOCATION_CHANNEL = "com.webappypie.hangoutmusic/location"
+        private const val APP_CHANNEL = "com.webappypie.hangoutmusic/app"
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -54,6 +56,7 @@ class MainActivity : FlutterActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private var lastError: PlaybackException? = null
     private val pendingCommands = mutableListOf<(MediaController) -> Unit>()
+    private var studio: StudioChannel? = null
 
     private val registryListener: () -> Unit = {
         handler.post {
@@ -74,6 +77,28 @@ class MainActivity : FlutterActivity() {
         PlaybackRegistry.addListener(registryListener)
         connectMediaController()
         val messenger = flutterEngine.dartExecutor.binaryMessenger
+        studio = StudioChannel(this, messenger, scope)
+
+        MethodChannel(messenger, APP_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                // Notification and promotion links: https only, opened by the user's browser/app.
+                "openUrl" -> {
+                    val url = call.argument<String>("url")
+                    val uri = url?.let(Uri::parse)
+                    if (uri == null || uri.scheme != "https" || uri.host.isNullOrEmpty()) {
+                        result.success(false)
+                    } else {
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            result.success(true)
+                        } catch (_: android.content.ActivityNotFoundException) {
+                            result.success(false)
+                        }
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
 
         MethodChannel(messenger, LIBRARY_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
@@ -382,7 +407,15 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    @Deprecated("Activity results for the system file pickers used by Audio Studio")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (studio?.onActivityResult(requestCode, resultCode, data) == true) return
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
     override fun onDestroy() {
+        studio?.dispose()
         PlaybackRegistry.removeListener(registryListener)
         handler.removeCallbacks(positionTicker)
         effectsManager.release()

@@ -7,6 +7,7 @@ import '../../core/models/music_models.dart';
 import '../../core/state/hangout_providers.dart';
 import '../../core/state/radio_providers.dart';
 import '../../design_system/tokens.dart';
+import '../premium/premium_banners.dart';
 import '../radio/location_sheet.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -14,28 +15,29 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.colors;
     final t = Theme.of(context).textTheme;
     final settings = ref.watch(appSettingsProvider);
     final radio = ref.watch(radioUserProvider);
     final loc = ref.watch(locationProvider);
 
     return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
       body: SafeArea(
-        bottom: false,
+        top: false,
         child: ListView(
-          padding: const EdgeInsets.all(HangoutSpacing.md),
+          padding: const EdgeInsets.fromLTRB(
+            HangoutSpacing.md,
+            0,
+            HangoutSpacing.md,
+            HangoutSpacing.md,
+          ),
           children: [
-            Semantics(
-              header: true,
-              child: Text('You', style: t.headlineMedium),
-            ),
-            const SizedBox(height: 4),
             Text(
-              'Everything here stays on this phone. No account needed.',
+              'Your settings stay on this phone. No account needed.',
               style: t.bodyMedium,
             ),
-            const SizedBox(height: HangoutSpacing.lg),
+            const SizedBox(height: HangoutSpacing.md),
+            const PremiumSettingsCard(),
 
             const _GroupLabel('Look & feel'),
             _Group(
@@ -135,7 +137,7 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 ListTile(
                   leading: const Icon(Icons.tune_rounded),
-                  title: const Text('Audio Studio'),
+                  title: const Text('Sound & EQ'),
                   subtitle: const Text(
                     'Equalizer, bass and virtualizer for Hangout playback',
                   ),
@@ -145,22 +147,15 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
 
-            const _GroupLabel('Premium'),
+            const _GroupLabel('Notifications'),
             _Group(
               children: [
                 ListTile(
-                  leading: Icon(
-                    Icons.workspace_premium_rounded,
-                    color: c.accentPrimary,
-                  ),
-                  title: Text(
-                    settings.isPremium ? 'Premium active' : 'Hangout Premium',
-                  ),
-                  subtitle: const Text(
-                    'One-time unlock. Radio and your music are always free.',
-                  ),
+                  leading: const Icon(Icons.notifications_none_rounded),
+                  title: const Text('Notification Center'),
+                  subtitle: const Text('News, updates and offers from Hangout'),
                   trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => context.push('/premium'),
+                  onTap: () => context.push('/notifications'),
                 ),
               ],
             ),
@@ -207,7 +202,9 @@ class SettingsScreen extends ConsumerWidget {
                   title: Text('What leaves your phone'),
                   subtitle: Text(
                     'Station searches go to the radio-browser.info directory, and each stream is fetched from its station. '
-                    'Your songs, listening history and favourites are never uploaded.',
+                    'WebAppyPie WAPCentral service receives a random install ID (to deliver notifications and sync read state), '
+                    'a push token, and anonymous promotion views and taps. Google Play handles purchases. '
+                    'Your songs, Studio edits, listening history and favourites are never uploaded.',
                   ),
                 ),
               ],
@@ -218,7 +215,7 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 const ListTile(
                   leading: Icon(Icons.info_outline_rounded),
-                  title: Text('Hangout 1.1.0'),
+                  title: Text('Hangout 1.2.0'),
                   subtitle: Text('Music that moves with you'),
                 ),
                 ListTile(
@@ -230,7 +227,7 @@ class SettingsScreen extends ConsumerWidget {
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Hangout',
-                    applicationVersion: '1.1.0',
+                    applicationVersion: '1.2.0',
                   ),
                 ),
               ],

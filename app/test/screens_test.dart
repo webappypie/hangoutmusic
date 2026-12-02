@@ -192,12 +192,15 @@ void main() {
     expect(find.text('World 20'), findsOneWidget);
   });
 
-  testWidgets('You tab: palettes, radio and privacy controls; no QA toggles', (
+  testWidgets('Settings (header gear): palettes, radio and privacy; no QA toggles', (
     tester,
   ) async {
     final container = await pumpApp(tester);
-    await tester.tap(find.text('You'));
+    await tester.tap(find.byKey(const Key('home_settings')));
     await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.byKey(const Key('settings_premium_card')), findsOneWidget);
+    expect(find.textContaining('Unlimited custom equalizer'), findsNothing);
     expect(find.text('Aurora'), findsOneWidget);
     expect(find.textContaining('Simulate'), findsNothing);
     expect(find.textContaining('State Preview'), findsNothing);
@@ -234,7 +237,12 @@ void main() {
         await tester.tap(find.text('Radio'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        await tester.tap(find.text('You'));
+        await tester.tap(find.text('Studio'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.text('Home'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('home_settings')));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       },

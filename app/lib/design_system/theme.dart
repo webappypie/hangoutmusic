@@ -125,11 +125,24 @@ abstract final class HangoutTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        labelTextStyle: WidgetStateProperty.all(
-          TextStyle(
+        // Selected tab: accent icon and label on the soft accent pill, so the
+        // active tab reads clearly in every palette and in light mode.
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? c.accentPrimary
+                : c.textSecondary,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
             fontSize: 11.5,
-            fontWeight: FontWeight.w600,
-            color: c.textSecondary,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w800
+                : FontWeight.w600,
+            color: states.contains(WidgetState.selected)
+                ? c.textPrimary
+                : c.textSecondary,
             overflow: TextOverflow.ellipsis,
           ),
         ),

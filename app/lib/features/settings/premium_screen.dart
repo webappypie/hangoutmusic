@@ -5,6 +5,7 @@ import '../../core/models/music_models.dart';
 import '../../core/state/hangout_providers.dart';
 import '../../design_system/components/hangout_widgets.dart';
 import '../../design_system/tokens.dart';
+import '../premium/premium_banners.dart';
 
 class PremiumScreen extends ConsumerWidget {
   const PremiumScreen({super.key});
@@ -14,6 +15,7 @@ class PremiumScreen extends ConsumerWidget {
     final c = context.colors;
     final settings = ref.watch(appSettingsProvider);
     final state = settings.premiumState;
+    final price = ref.watch(premiumPriceProvider).asData?.value;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Hangout Premium')),
@@ -61,13 +63,9 @@ class PremiumScreen extends ConsumerWidget {
             ),
             const SizedBox(height: HangoutSpacing.lg),
 
-            const _BenefitRow(text: 'No ads, anywhere'),
-            const _BenefitRow(text: 'Unlimited custom equalizer presets'),
+            for (final (_, text) in premiumBenefits) _BenefitRow(text: text),
             const _BenefitRow(
-              text: 'Support an independent, privacy-first app',
-            ),
-            const _BenefitRow(
-              text: 'Radio, your music and background play stay free for everyone',
+              text: 'Radio, your music, Studio editing and background play stay free for everyone',
             ),
             const SizedBox(height: HangoutSpacing.xl),
 
@@ -85,7 +83,7 @@ class PremiumScreen extends ConsumerWidget {
                     const SizedBox(width: HangoutSpacing.sm),
                     const Expanded(
                       child: Text(
-                        'Hangout Premium is active on your account.',
+                        'Hangout Premium is active. Thank you!',
                         style: TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
@@ -101,16 +99,26 @@ class PremiumScreen extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(HangoutRadii.md),
                   ),
                   child: const Text(
-                    "Purchases aren't available in this build yet. Nothing was charged. "
-                    'Radio, your music and background playback stay free either way.',
+                    "Google Play purchases aren't available right now (no Play Store, offline, "
+                    "or this install isn't from Google Play). Nothing was charged. "
+                    'Radio, your music and Studio stay free either way.',
                   ),
+                ),
+                const SizedBox(height: HangoutSpacing.sm),
+              ],
+              if (state == PremiumPurchaseState.error) ...[
+                Text(
+                  'The purchase did not complete. Nothing was charged. Please try again.',
+                  style: TextStyle(color: c.error),
                 ),
                 const SizedBox(height: HangoutSpacing.sm),
               ],
               HangoutPrimaryButton(
                 label: state == PremiumPurchaseState.pending
                     ? 'Processing...'
-                    : 'Unlock Lifetime via Google Play',
+                    : (price == null
+                          ? 'Unlock Lifetime via Google Play'
+                          : 'Unlock Lifetime · $price'),
                 isLoading: state == PremiumPurchaseState.pending,
                 onPressed: () =>
                     ref.read(appSettingsProvider.notifier).purchasePremium(),

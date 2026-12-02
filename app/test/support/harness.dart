@@ -13,6 +13,9 @@ import 'package:hangout_music/core/radio/radio_models.dart';
 import 'package:hangout_music/core/radio/radio_repository.dart';
 import 'package:hangout_music/core/state/hangout_providers.dart';
 import 'package:hangout_music/core/state/radio_providers.dart';
+import 'package:hangout_music/core/studio/studio_bridge.dart';
+import 'package:hangout_music/core/studio/studio_providers.dart';
+import 'package:hangout_music/core/services/wapcentral_client.dart';
 
 /// Deterministic, syntactically valid Radio Browser UUID for test station [n].
 String uuidFor(int n) =>
@@ -143,11 +146,21 @@ List<Override> testOverrides({
   bool native = false,
   bool wireStationListener = true,
   List<Uri>? clickLog,
+  WapCentralClient? wapClient,
 }) {
   final fixed = now ?? DateTime(2026, 11, 30, 21, 30); // Monday evening
   return [
     prefsStoreProvider.overrideWithValue(store ?? PrefsStore.memory()),
     nativePlaybackAvailableProvider.overrideWithValue(native),
+    studioBridgeProvider.overrideWithValue(FakeStudioBridge()),
+    // No WAPCentral traffic in tests.
+    wapCentralClientProvider.overrideWithValue(
+      wapClient ??
+          WapCentralClient(
+            appKey: '',
+            httpClient: MockClient((_) async => http.Response('{}', 503)),
+          ),
+    ),
     radioCatalogSourceProvider.overrideWithValue(
       source ?? FakeRadioSource((_) => const []),
     ),
@@ -193,4 +206,23 @@ PrefsStore onboardedStore({
     'region': region,
   });
   return store;
+}
+
+
+/// Audio Studio without the native engine: no exports, analysis fails cleanly.
+class FakeStudioBridge extends StudioBridge {
+  final List<StudioExport> exports = [];
+
+  @override
+  Future<List<StudioExport>> listExports() async => List.of(exports);
+
+  @override
+  Future<Waveform> analyze(
+    String uri, {
+    int buckets = 600,
+    void Function(double)? onProgress,
+  }) async => Waveform(
+    duration: const Duration(minutes: 3),
+    peaks: List.generate(buckets, (i) => (i % 17) / 17),
+  );
 }

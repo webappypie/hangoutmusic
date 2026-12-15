@@ -1,7 +1,8 @@
 import '../models/music_models.dart';
+import 'eq_defaults.dart';
 
-/// Development fixtures for Phase 1 UI/state verification.
-/// Marked explicitly as local fixtures; never presented as a live commercial catalogue.
+/// TEST-ONLY fixtures. Not referenced by any production code path: the app
+/// shows the user's real MediaStore library or an honest empty state.
 abstract final class DevFixtures {
   static const List<Track> tracks = [
     Track(
@@ -14,11 +15,26 @@ abstract final class DevFixtures {
       duration: Duration(minutes: 4, seconds: 18),
       artworkSeed: 'midnight_drive_nova',
       lyrics: [
-        LyricLine(timestamp: Duration(seconds: 0), text: 'Streetlights blur past the passenger glass'),
-        LyricLine(timestamp: Duration(seconds: 18), text: 'Static hums low on the dashboard dial'),
-        LyricLine(timestamp: Duration(seconds: 38), text: 'Every mile feels lighter after midnight'),
-        LyricLine(timestamp: Duration(seconds: 62), text: 'Hold the frequency till the morning comes'),
-        LyricLine(timestamp: Duration(seconds: 90), text: 'Violet sky over empty coastal roads'),
+        LyricLine(
+          timestamp: Duration(seconds: 0),
+          text: 'Streetlights blur past the passenger glass',
+        ),
+        LyricLine(
+          timestamp: Duration(seconds: 18),
+          text: 'Static hums low on the dashboard dial',
+        ),
+        LyricLine(
+          timestamp: Duration(seconds: 38),
+          text: 'Every mile feels lighter after midnight',
+        ),
+        LyricLine(
+          timestamp: Duration(seconds: 62),
+          text: 'Hold the frequency till the morning comes',
+        ),
+        LyricLine(
+          timestamp: Duration(seconds: 90),
+          text: 'Violet sky over empty coastal roads',
+        ),
       ],
     ),
     Track(
@@ -31,9 +47,18 @@ abstract final class DevFixtures {
       duration: Duration(minutes: 3, seconds: 42),
       artworkSeed: 'blossom_days_ira',
       lyrics: [
-        LyricLine(timestamp: Duration(seconds: 0), text: 'Warm wind through the open window'),
-        LyricLine(timestamp: Duration(seconds: 24), text: 'Petals drift across the courtyard stone'),
-        LyricLine(timestamp: Duration(seconds: 50), text: 'Nothing hurried, nothing overdue'),
+        LyricLine(
+          timestamp: Duration(seconds: 0),
+          text: 'Warm wind through the open window',
+        ),
+        LyricLine(
+          timestamp: Duration(seconds: 24),
+          text: 'Petals drift across the courtyard stone',
+        ),
+        LyricLine(
+          timestamp: Duration(seconds: 50),
+          text: 'Nothing hurried, nothing overdue',
+        ),
       ],
     ),
     Track(
@@ -145,39 +170,6 @@ abstract final class DevFixtures {
     ),
   ];
 
-  static const List<String> eqBandLabels = [
-    '31',
-    '62',
-    '125',
-    '250',
-    '500',
-    '1K',
-    '2K',
-    '4K',
-    '8K',
-    '16K',
-  ];
-
-  static const List<EqPreset> eqPresets = [
-    EqPreset(
-      id: 'flat',
-      name: 'Flat',
-      bandsDb: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    ),
-    EqPreset(
-      id: 'bass',
-      name: 'Bass',
-      bandsDb: [6, 5, 4, 2, 0, -1, 0, 1, 2, 2],
-    ),
-    EqPreset(
-      id: 'vocal',
-      name: 'Vocal',
-      bandsDb: [-2, -1, 0, 2, 4, 4, 3, 1, 0, -1],
-    ),
-    EqPreset(
-      id: 'rock',
-      name: 'Rock',
-      bandsDb: [4, 3, 1, -1, -2, 0, 2, 4, 5, 4],
-    ),
-  ];
+  static const List<String> eqBandLabels = EqDefaults.bandLabels;
+  static const List<EqPreset> eqPresets = EqDefaults.presets;
 }

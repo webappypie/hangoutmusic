@@ -1,0 +1,90 @@
+<!-- Hangout — Privacy Policy. Source of truth for https://webappypie.com/apps-products/hangoutmusic/privacy-policy -->
+<h1>Hangout — Privacy Policy</h1>
+<p><strong>Effective date:</strong> 16 December 2026 · <strong>Applies to:</strong> Hangout for Android (package <code>com.webappypie.hangoutmusic</code>), version 4.0.2 and later.</p>
+
+<p>Hangout is a music and radio app published by WebAppyPie ("we", "us"). This policy explains what information the app uses, where it goes, and the choices you have. Hangout has no sign-up and no user accounts, and most of what you do in the app never leaves your phone.</p>
+
+<h2>1. Summary</h2>
+<ul>
+  <li>Your songs, playlists, favourites, listening history, Studio edits, exports and settings are stored <strong>only on your device</strong>. We do not upload them.</li>
+  <li>The free version shows ads served through Unity LevelPlay (with Unity Ads and Meta Audience Network), which use your device's advertising ID. Premium removes these third-party ads. Hangout's own sponsored promotions (below) may still appear.</li>
+  <li>Hangout uses Google Analytics for Firebase to count app opens and screens viewed. It never receives your songs, files, searches or what you type, and you can turn it off in Settings.</li>
+  <li>Location is <strong>optional</strong>. If you use it, Hangout keeps only an area name (for example a country and city), never your coordinates, and does not send your location to us.</li>
+  <li>To deliver notifications, our WAPCentral service receives a random install ID created by the app, a push token, the app version, your language and time-zone name.</li>
+  <li>We do not sell your personal information.</li>
+</ul>
+
+<h2>2. Information that stays on your device</h2>
+<ul>
+  <li><strong>Music on your phone.</strong> With your permission (Android "Music and audio" / storage access), Hangout reads the audio files already on your device and their details (title, artist, album, duration) to build your library. Files and their details are processed on the device and are not uploaded.</li>
+  <li><strong>Your activity in the app.</strong> Playlists, favourites, recently played tracks and stations, saved or hidden stations, sound/EQ settings, theme and palette choices, and notification read-state are stored locally in the app's private storage.</li>
+  <li><strong>Audio Studio.</strong> Trimming, merging, mixing and exporting are done on the device. Exports are saved in the app's private storage, or to your Music folder or another location only when you choose "Save to Music", "Save as" or "Share". When you share an export, the app you pick receives that file.</li>
+  <li><strong>Premium status.</strong> Whether you own Premium is cached on the device and re-checked with Google Play.</li>
+</ul>
+<p>Uninstalling Hangout or clearing its storage deletes this data. You can also clear radio history and forget your listening area in Settings.</p>
+
+<h2>3. Location (optional)</h2>
+<p>Hangout can suggest radio stations for your area. You can choose a country or region manually, use your phone's region setting, or tap "Use my approximate area". Only in the last case does Hangout ask for Android's <strong>approximate location</strong> permission. Precise (fine) location and background location are never requested.</p>
+<p>When you use it, Hangout takes a single approximate location reading, converts it to an area name (country, region and locality) using your phone's built-in Android Geocoder service, and saves only that area name. Coordinates are not stored and are not sent to us. The Geocoder service is provided by your device's operating system and may contact its provider (on most phones, Google) to perform the lookup. You can remove the saved area at any time with Settings → Location → Forget.</p>
+
+<h2>4. Information shared with services</h2>
+<h3>4.1 Radio directory — radio-browser.info</h3>
+<p>Station lists and searches come from <a href="https://www.radio-browser.info/">radio-browser.info</a>, a free community directory. When you browse or search, the app sends your search terms and the selected country or tag to the directory. When you start a station, the app reports a play for that station so the directory can rank popular stations; this report contains the station's ID, not information about you. Like any web server, the directory receives your IP address.</p>
+
+<h3>4.2 Radio stations</h3>
+<p>Audio streams and station logos are fetched directly from each station's own servers, which receive your IP address and normal connection details. Some stations only broadcast over unencrypted HTTP. Stations are independent third parties with their own policies; we do not control them.</p>
+
+<h3>4.3 WAPCentral — notifications and promotions (operated by WebAppyPie)</h3>
+<p>WAPCentral is our service for in-app notifications and promotions.</p>
+<ul>
+  <li><strong>Notifications.</strong> To show the Notification Center and deliver push notifications, the app sends WAPCentral a random install ID that the app generates itself (it is not a hardware or advertising identifier), your Firebase Cloud Messaging push token, the platform (Android), the app version, your language setting and your time-zone name. The install ID is also used to remember which notifications you have read.</li>
+  <li><strong>Promotions.</strong> Hangout may show a small banner labelled "Sponsored" that promotes WebAppyPie apps, products or offers. To fetch it, the app sends the app identifier, version and platform. When a promotion is shown or tapped, the app sends an anonymous view or tap count containing the campaign ID and the app identifier only — no install ID or other device identifier. Promotions are shown to all users, including Premium.</li>
+  <li>WAPCentral also receives your IP address as part of each request.</li>
+</ul>
+
+<h3>4.4 Advertising — Unity LevelPlay, Unity Ads, Meta Audience Network</h3>
+<p>The free version of Hangout shows a banner on Home, native ads between rows of long station and song lists, and occasionally a full-screen ad after you save an Audio Studio file (never while music or radio is playing). Ads are selected and served by Unity LevelPlay (ironSource Mobile Ltd., a Unity company) and the ad networks it works with — currently Unity Ads and Meta Audience Network. These companies receive your device's advertising ID, IP address, device and app information (such as model, OS version, language and app version) and how you interact with ads, and may use it to show and measure ads, including personalized ads, under their own policies: <a href="https://unity.com/legal/game-player-and-app-user-privacy-policy">Unity</a>, <a href="https://www.facebook.com/privacy/policy/">Meta</a>. You can reset your advertising ID or opt out of ads personalization in Android Settings → Privacy → Ads (on some phones: Google → Ads). Which ad formats are on, and how often they appear, is controlled centrally by our WAPCentral service, which also receives anonymous ad counts (requests, fills, views, taps and estimated revenue) with no install ID. Premium removes all ads.</p>
+
+<h3>4.5 Google Analytics for Firebase</h3>
+<p>Hangout uses Google Analytics for Firebase to understand how many people use the app. It collects the events the SDK records on its own — first open, session start, engagement time and the name of the screen you view — together with an app-instance ID, device model, OS version, country derived from IP and app version. We do not send song titles, file names or paths, searches, notification content or anything you type. Turn this off any time with Settings → Privacy → "Share anonymous usage statistics". Google processes this data under the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
+
+<h3>4.6 Firebase Cloud Messaging (Google)</h3>
+<p>Push notifications are delivered by Google's Firebase Cloud Messaging, which creates a push token and an installation identifier for the app on your device. Google processes this data under the <a href="https://policies.google.com/privacy">Google Privacy Policy</a> and the <a href="https://firebase.google.com/support/privacy">Firebase privacy information</a>. On Android 13 and later, Hangout asks for permission to show notifications only when you turn them on in the Notification Center.</p>
+
+<h3>4.7 Google Play Billing</h3>
+<p>Hangout Premium is a one-time in-app purchase processed by Google Play. Google handles your payment details; we never receive your card or bank information. The app receives the purchase status from Google Play to unlock and restore Premium. Google's handling of purchases is covered by the <a href="https://policies.google.com/privacy">Google Privacy Policy</a> and the Google Play Terms of Service.</p>
+
+<h3>4.8 Links you open</h3>
+<p>Help &amp; Contact, More Apps, this policy, the Terms of Use, Rate App, and links in notifications or promotions open in your browser or the Google Play app. Those sites have their own privacy practices.</p>
+
+<h2>5. How we use information</h2>
+<p>We use the information described above only to provide the app's features: playing radio and local music, suggesting stations for your area, delivering notifications and keeping their read status, showing promotions and counting their views and taps in aggregate, showing ads in the free version, measuring app usage in aggregate, and unlocking Premium. We do not build advertising profiles ourselves, and we do not sell or rent personal information. Ad networks described in section 4.4 act under their own policies.</p>
+
+<h2>6. Permissions</h2>
+<ul>
+  <li><strong>Music and audio / storage</strong> — to play music saved on your phone. Optional; radio works without it.</li>
+  <li><strong>Approximate location</strong> — only if you tap "Use my approximate area". Optional.</li>
+  <li><strong>Notifications</strong> — to show push notifications and the playback control notification. Optional.</li>
+  <li><strong>Internet and network state</strong> — to stream radio and reach the services above.</li>
+  <li><strong>Advertising ID</strong> — used by the ad networks in section 4.4 in the free version.</li>
+  <li><strong>Foreground service (media playback) and wake lock</strong> — to keep playing when the screen is off or you switch apps.</li>
+</ul>
+<p>You can change permissions at any time in your phone's Android settings.</p>
+
+<h2>7. Retention and deletion</h2>
+<p>On-device data stays until you delete it, clear the app's storage or uninstall the app. Notification registration data held by WAPCentral (install ID and push token) is tied to an app installation; after you uninstall, the push token stops working and is no longer usable to reach your device. To ask us to delete WAPCentral data linked to your installation, contact us (section 11) and, if possible, include the time you installed the app; because we do not collect your name or email in the app, we may not be able to identify records without that help.</p>
+
+<h2>8. Security</h2>
+<p>Connections to WAPCentral and the radio directory use HTTPS, and promotions are accepted only if they carry a valid digital signature from WAPCentral. No method of transmission or storage is completely secure, and we cannot guarantee absolute security.</p>
+
+<h2>9. Children</h2>
+<p>Hangout is a general-audience app and is not directed to children under 13. Radio content comes from independent stations and is not curated by us. We do not knowingly collect personal information from children. If you believe a child has provided personal information through the app, contact us and we will delete it.</p>
+
+<h2>10. Your rights</h2>
+<p>Depending on where you live (for example under the GDPR, UK GDPR, India's Digital Personal Data Protection Act or US state laws), you may have the right to access, correct, delete or object to processing of your personal information, and to complain to a data-protection authority. Most data is under your direct control on your device. For data held by WAPCentral, contact us using the details below.</p>
+
+<h2>11. Contact</h2>
+<p>WebAppyPie — email <a href="mailto:support@webappypie.com">support@webappypie.com</a> or use <a href="https://webappypie.com/support?platform=android&amp;type=mobile-app&amp;application=hangoutmusic">Help &amp; Contact</a>.</p>
+
+<h2>12. Changes to this policy</h2>
+<p>We may update this policy when the app changes. We will post the new version on this page with a new effective date and, for material changes, let you know in the app.</p>

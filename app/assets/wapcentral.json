@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-15T14:57:21.601Z",
+  "app": {
+    "id": "app_1796034286191",
+    "name": "Hangout Music",
+    "productType": "app",
+    "platform": "android",
+    "platforms": [
+      "android"
+    ],
+    "packageName": "com.webappypie.hangoutmusic",
+    "bundleId": "com.webappypie.hangoutmusic.ios",
+    "firebase": {
+      "android": {
+        "projectId": "hangout-music-516310",
+        "appId": "1:167291987016:android:6bbd9e5a5a48c0526d247d"
+      },
+      "ios": {
+        "projectId": "hangout-music-516310",
+        "appId": "1:167291987016:ios:40db72aed97b64896d247d"
+      }
+    },
+    "enabledModules": [
+      "promotion",
+      "ads",
+      "notifications",
+      "analytics",
+      "health",
+      "billing",
+      "radio"
+    ]
+  },
+  "credentials": {
+    "header": {
+      "appId": "X-App-Id",
+      "appKey": "X-App-Key"
+    },
+    "appId": "app_1796034286191",
+    "appKey": ""
+  },
+  "runtime": {
+    "configUrl": "https://marketplace-api.webappypie.com/v1/runtime/config",
+    "keysUrl": "https://marketplace-api.webappypie.com/v1/runtime/keys",
+    "legacyPlatformBaseUrl": "https://wapcentral.webappypie.com/api/platform/v1",
+    "refresh": {
+      "minIntervalSeconds": 300,
+      "timeoutMs": 5000,
+      "backoff": {
+        "initialMs": 1000,
+        "maxMs": 300000,
+        "jitter": true
+      }
+    },
+    "signature": {
+      "alg": "RS256",
+      "format": "detached-jws",
+      "signingInput": "b64url(header) + \".\" + b64url(bundle)"
+    }
+  },
+  "signingKeys": null,
+  "snapshot": null
+}

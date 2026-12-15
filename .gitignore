@@ -36,3 +36,22 @@ coverage/
 *.log
 .DS_Store
 Thumbs.db
+
+# Golden-test failure diffs
+app/test/failures/
+
+# Build-time WAPCentral credentials:
+#   flutter run --dart-define-from-file=dart_defines/wapcentral.json
+app/dart_defines/*.json
+!app/dart_defines/*.example.json
+
+# Raw device screen recordings used to build the reel (may show personal
+# notification icons / file names). Final assets live in store_assets/.
+store_assets/reels/clips/
+store_assets/reels/_preview_*.png
+store_assets/demo/clips/
+store_assets/demo/_preview_*.png
+
+# WAPCentral integration kit as downloaded (contains the X-App-Key in plain text).
+# The app ships a key-less copy at app/assets/wapcentral.json.
+WAPCentral_Integration_Kit/

@@ -1,5 +1,6 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
+
 import '../models/music_models.dart';
 
 class HangoutDatabase {
@@ -64,7 +65,8 @@ class HangoutDatabase {
           )
         ''');
         await db.execute(
-            'CREATE INDEX idx_history_track ON play_history(track_id)');
+          'CREATE INDEX idx_history_track ON play_history(track_id)',
+        );
 
         await db.execute('''
           CREATE TABLE excluded_folders (
@@ -79,21 +81,17 @@ class HangoutDatabase {
   Future<void> upsertTracks(List<Track> tracks) async {
     final batch = _db.batch();
     for (final t in tracks) {
-      batch.insert(
-        'tracks',
-        {
-          'id': t.id,
-          'content_uri': t.contentUri,
-          'title': t.title,
-          'artist': t.artist,
-          'album': t.album,
-          'folder': t.folder,
-          'genre': t.genre,
-          'duration_ms': t.duration.inMilliseconds,
-          'artwork_seed': t.artworkSeed,
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      batch.insert('tracks', {
+        'id': t.id,
+        'content_uri': t.contentUri,
+        'title': t.title,
+        'artist': t.artist,
+        'album': t.album,
+        'folder': t.folder,
+        'genre': t.genre,
+        'duration_ms': t.duration.inMilliseconds,
+        'artwork_seed': t.artworkSeed,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     }
     await batch.commit(noResult: true);
   }
@@ -101,17 +99,19 @@ class HangoutDatabase {
   Future<List<Track>> loadTracks() async {
     final rows = await _db.query('tracks');
     return rows
-        .map((r) => Track(
-              id: r['id'] as String,
-              contentUri: r['content_uri'] as String?,
-              title: r['title'] as String,
-              artist: r['artist'] as String,
-              album: r['album'] as String,
-              folder: r['folder'] as String,
-              genre: r['genre'] as String,
-              duration: Duration(milliseconds: r['duration_ms'] as int),
-              artworkSeed: r['artwork_seed'] as String,
-            ))
+        .map(
+          (r) => Track(
+            id: r['id'] as String,
+            contentUri: r['content_uri'] as String?,
+            title: r['title'] as String,
+            artist: r['artist'] as String,
+            album: r['album'] as String,
+            folder: r['folder'] as String,
+            genre: r['genre'] as String,
+            duration: Duration(milliseconds: r['duration_ms'] as int),
+            artworkSeed: r['artwork_seed'] as String,
+          ),
+        )
         .toList();
   }
 
@@ -133,14 +133,10 @@ class HangoutDatabase {
 
   Future<void> setFavorite(String trackId, bool isFavorite) async {
     if (isFavorite) {
-      await _db.insert(
-        'favorites',
-        {
-          'track_id': trackId,
-          'created_at': DateTime.now().millisecondsSinceEpoch,
-        },
-        conflictAlgorithm: ConflictAlgorithm.ignore,
-      );
+      await _db.insert('favorites', {
+        'track_id': trackId,
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
     } else {
       await _db.delete(
         'favorites',

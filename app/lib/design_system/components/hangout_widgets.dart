@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../tokens.dart';
 import 'hangout_artwork.dart';
 
@@ -23,9 +24,8 @@ class HangoutSectionHeader extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -35,7 +35,9 @@ class HangoutSectionHeader extends StatelessWidget {
             onPressed: onAction,
             style: TextButton.styleFrom(
               minimumSize: const Size(48, 48),
-              padding: const EdgeInsets.symmetric(horizontal: HangoutSpacing.xs),
+              padding: const EdgeInsets.symmetric(
+                horizontal: HangoutSpacing.xs,
+              ),
               foregroundColor: c.accentSecondary,
             ),
             child: Text(actionLabel!),
@@ -93,9 +95,9 @@ class HangoutPillChip extends StatelessWidget {
                 Text(
                   label,
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: selected ? c.onAccent : c.textPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    color: selected ? c.onAccent : c.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
@@ -231,9 +233,9 @@ class HangoutTrackTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontSize: 15,
-                            color: isPlaying ? c.accentSecondary : c.textPrimary,
-                          ),
+                        fontSize: 15,
+                        color: isPlaying ? c.accentSecondary : c.textPrimary,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -241,9 +243,9 @@ class HangoutTrackTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            fontSize: 13,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
+                        fontSize: 13,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ],
                 ),
@@ -260,7 +262,9 @@ class HangoutTrackTile extends StatelessWidget {
               if (onFavoriteToggle != null)
                 IconButton(
                   onPressed: onFavoriteToggle,
-                  tooltip: isFavorite ? 'Remove from favorites' : 'Add to favorites',
+                  tooltip: isFavorite
+                      ? 'Remove from favorites'
+                      : 'Add to favorites',
                   icon: Icon(
                     isFavorite
                         ? Icons.favorite_rounded
@@ -308,12 +312,12 @@ class HangoutStateView extends StatelessWidget {
   final VoidCallback? onSecondaryAction;
 
   IconData get _icon => switch (kind) {
-        HangoutViewStateKind.loading => Icons.downloading_rounded,
-        HangoutViewStateKind.empty => Icons.library_music_outlined,
-        HangoutViewStateKind.error => Icons.error_outline_rounded,
-        HangoutViewStateKind.offline => Icons.cloud_off_rounded,
-        HangoutViewStateKind.permissionDenied => Icons.lock_outline_rounded,
-      };
+    HangoutViewStateKind.loading => Icons.downloading_rounded,
+    HangoutViewStateKind.empty => Icons.library_music_outlined,
+    HangoutViewStateKind.error => Icons.error_outline_rounded,
+    HangoutViewStateKind.offline => Icons.cloud_off_rounded,
+    HangoutViewStateKind.permissionDenied => Icons.lock_outline_rounded,
+  };
 
   @override
   Widget build(BuildContext context) {

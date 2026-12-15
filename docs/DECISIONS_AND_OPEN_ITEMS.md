@@ -1,6 +1,6 @@
 # Hangout — Decisions and Open Items
 
-**Last Updated:** 2026-11-30 (Phase 0)
+**Last Updated:** 2026-11-30 (Location-aware rebuild)
 
 ## Confirmed Product & Technical Direction
 - **Product name:** Hangout ("Your Music. Your World.").
@@ -25,3 +25,21 @@
    - (b) implement direct HTTP clients for the documented endpoints (and if so, please share sample JSON payloads for `/ads/config`, `/ads/custom/track`, `/notifications/devices/register`, and `/notifications`)?
 3. **[MONETIZATION]** Final Play Console `INAPP` product ID and lifetime price for Hangout Premium (can be deferred until Phase 7, using a placeholder product ID in dev).
 4. **[SCOPE CONFIRMATION]** Confirm whether Discover (Phase 8) is post-launch or if you have a specific rights-cleared audio catalogue ready for launch.
+
+
+## Location-Aware Rebuild — Decisions (30 Nov 2026)
+5. **ADR-005 — Radio Browser direct from app, WAPCentral proxy optional.** Click counts are per end-user IP, so clicks always go direct; search can go through WAPCentral for cache/kill switch once deployed. Alternative (proxy-only) rejected: corrupts provider stats, single point of failure.
+6. **ADR-006 — On-device Geocoder over web geocoders.** Keeps coordinates on the phone; public Nominatim/Photon/BigDataCloud rejected (policy, or coordinates leave device).
+7. **ADR-007 — Regional label threshold.** "On air in *Region*" only with ≥4 exact `state` matches; otherwise country + explanation.
+8. **ADR-008 — Cleartext for streams only.** Many stations are `http://`; base config permits cleartext, API domains pinned to https; artwork https-only.
+9. **ADR-009 — No weather in this build.** Open-Meteo free tier is non-commercial; MET Norway recommended via WAPCentral (pending approval).
+10. **ADR-010 — Premium is not sold without Play Billing.** UI shows "unavailable"; never grants entitlement locally.
+11. **ADR-011 — `shared_preferences` for small on-device state** (settings, favourites, recents, location label, catalog cache) — simple, maintained, no schema migration needed for JSON blobs; SQLite stays for the music library.
+
+## Resolved
+- WAPCentral SDKs: present locally in `D:\Mobile-App\WAPCentral\sdks` (path/git dependencies), not missing.
+
+## Open (need product owner)
+- Deploy WAPCentral `feat/radio-catalog-provider` and enable `radio` for Hangout.
+- Weather provider choice (MET Norway recommended).
+- Lyrics/metadata licensing; events partnership.

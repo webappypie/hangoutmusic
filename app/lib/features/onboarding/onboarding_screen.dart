@@ -1,109 +1,137 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../core/models/music_models.dart';
 import '../../core/state/hangout_providers.dart';
 import '../../design_system/components/hangout_widgets.dart';
 import '../../design_system/tokens.dart';
 
-class OnboardingScreen extends ConsumerWidget {
+class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
+}
+
+class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
+  bool _busy = false;
+
+  Future<void> _allowMusic() async {
+    setState(() => _busy = true);
+    // Triggers the real Android READ_MEDIA_AUDIO / READ_EXTERNAL_STORAGE prompt.
+    await ref.read(libraryProvider.notifier).scanDeviceLibrary();
+    if (!mounted) return;
+    final permission = ref.read(appSettingsProvider).permissionState;
+    ref.read(appSettingsProvider.notifier).completeOnboarding(permission);
+    context.go('/home');
+  }
+
+  void _radioOnly() {
+    ref
+        .read(appSettingsProvider.notifier)
+        .completeOnboarding(MediaPermissionState.notRequested);
+    context.go('/home');
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final c = context.colors;
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(HangoutSpacing.xl),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: c.accentPrimary,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      Icons.graphic_eq_rounded,
-                      color: c.onAccent,
-                    ),
-                  ),
-                  const SizedBox(width: HangoutSpacing.sm),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'HANGOUT',
-                        style: textTheme.titleMedium?.copyWith(
-                          letterSpacing: 1.4,
-                          fontWeight: FontWeight.w800,
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.all(HangoutSpacing.xl),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight - HangoutSpacing.xl * 2,
+              ),
+              child: IntrinsicHeight(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: c.accentPrimary,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            Icons.graphic_eq_rounded,
+                            color: c.onAccent,
+                          ),
                         ),
+                        const SizedBox(width: HangoutSpacing.sm),
+                        Text(
+                          'HANGOUT',
+                          style: textTheme.titleMedium?.copyWith(
+                            letterSpacing: 1.4,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Spacer(),
+                    const SizedBox(height: HangoutSpacing.xl),
+                    Text(
+                      'Music that moves with you.',
+                      style: textTheme.headlineMedium?.copyWith(fontSize: 30),
+                    ),
+                    const SizedBox(height: HangoutSpacing.xs),
+                    Text(
+                      'Live radio from wherever you are, your own songs offline, and listening modes for every part of the day.',
+                      style: textTheme.bodyLarge?.copyWith(
+                        color: c.textSecondary,
                       ),
-                      Text(
-                        'Your Music. Your World.',
-                        style: textTheme.bodyMedium?.copyWith(fontSize: 12),
+                    ),
+                    const SizedBox(height: HangoutSpacing.xl),
+                    const _FeatureRow(
+                      icon: Icons.cell_tower_rounded,
+                      title: 'Radio from your area',
+                      subtitle: 'Thousands of internet stations. Choose a country, or share your approximate area once — never tracked.',
+                    ),
+                    const SizedBox(height: HangoutSpacing.md),
+                    const _FeatureRow(
+                      icon: Icons.library_music_rounded,
+                      title: 'Your music, offline',
+                      subtitle: 'Songs saved on this phone play without an account. Files never leave your device.',
+                    ),
+                    const SizedBox(height: HangoutSpacing.md),
+                    const _FeatureRow(
+                      icon: Icons.wb_twilight_rounded,
+                      title: 'Modes, not guesses',
+                      subtitle: 'Focus, Night Drive, Sleep and more. Suggestions use only the time of day, and you\'re always in control.',
+                    ),
+                    const Spacer(),
+                    const SizedBox(height: HangoutSpacing.xl),
+                    HangoutPrimaryButton(
+                      label: 'Allow music access',
+                      icon: Icons.music_note_rounded,
+                      isLoading: _busy,
+                      onPressed: _busy ? null : _allowMusic,
+                    ),
+                    const SizedBox(height: HangoutSpacing.xs),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: TextButton(
+                        onPressed: _busy ? null : _radioOnly,
+                        child: const Text('Start with radio only'),
                       ),
-                    ],
-                  ),
-                ],
-              ),
-              const Spacer(),
-              Text(
-                'Private, offline-first music built for your collection.',
-                style: textTheme.headlineMedium?.copyWith(fontSize: 28),
-              ),
-              const SizedBox(height: HangoutSpacing.md),
-              _FeatureRow(
-                icon: Icons.offline_bolt_rounded,
-                title: '100% Offline Playback',
-                subtitle: 'No login required. Your audio files never leave your device.',
-              ),
-              const SizedBox(height: HangoutSpacing.md),
-              _FeatureRow(
-                icon: Icons.equalizer_rounded,
-                title: 'Real Audio Studio',
-                subtitle: '10-band equalizer and hardware-backed sound controls.',
-              ),
-              const SizedBox(height: HangoutSpacing.md),
-              _FeatureRow(
-                icon: Icons.folder_open_rounded,
-                title: 'Audio Access Rationale',
-                subtitle:
-                    'Hangout only reads audio files on your device so you can browse and play your music.',
-              ),
-              const Spacer(),
-              HangoutPrimaryButton(
-                label: 'Allow Audio Access & Continue',
-                icon: Icons.music_note_rounded,
-                onPressed: () {
-                  ref
-                      .read(appSettingsProvider.notifier)
-                      .completeOnboarding(MediaPermissionState.granted);
-                  context.go('/home');
-                },
-              ),
-              const SizedBox(height: HangoutSpacing.xs),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: TextButton(
-                  onPressed: () {
-                    ref
-                        .read(appSettingsProvider.notifier)
-                        .completeOnboarding(MediaPermissionState.denied);
-                    context.go('/home');
-                  },
-                  child: const Text('Not Now (Explore Without Local Files)'),
+                    ),
+                    Text(
+                      'Music access lets Hangout read audio files on this phone. You can change this any time in Android settings.',
+                      style: textTheme.bodySmall?.copyWith(color: c.textMuted),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),

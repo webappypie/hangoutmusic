@@ -1,54 +1,68 @@
-# Hangout — Final Product Quality Report
+# Hangout — Final Product Quality Report (Location-Aware Rebuild)
 
-**Date:** 2026-11-30  
-**Package ID (Provisional):** `com.webappypie.hangoutmusic`  
-**Overall Engineering Status:** `DONE_AUTOMATED` (Core App, Native Media3/MediaStore/AudioEffect Bridges, Debug APK)  
-**Play Store Release Status:** `BLOCKED` (Pending 2022 enforcement notice, Play Console standing, `wap_*_sdk` / schema clarification, and physical device QA)
+**Date:** 30 Nov 2026 · **App branch:** `feat/location-aware-rebuild` · **WAPCentral branch:** `feat/radio-catalog-provider` (`6a8d000`)
+**Overall:** `DONE_VERIFIED` for live radio, location context, Home/Radio/You redesign, background playback on one physical device · `DONE_AUTOMATED` for failover/cache/ranking/reconnect/privacy logic · `BLOCKED` for store release (unchanged blockers + new approvals below).
 
----
+## 1. What changed
+**Repositioning:** Hangout is now "Music That Moves With You" — your own music offline + real internet radio from your area + time-aware listening modes. See `PRODUCT_REPOSITIONING.md`.
 
-## 1. Delivered Architecture & Features
+**Implemented (app)**
+| Area | Status |
+|---|---|
+| Radio Browser client: DNS/reverse discovery, failover, circuit breaker, UA, click counting | DONE_VERIFIED |
+| On-device catalog cache with live/cached/stale-offline states | DONE_AUTOMATED |
+| Transparent ranking + duplicate collapse | DONE_VERIFIED |
+| Coarse opt-in location, on-device geocoding, phone-region fallback, manual picker, reset | DONE_VERIFIED (grant), DONE_AUTOMATED (deny) |
+| Regional honesty rule (region only with ≥4 exact stations) | DONE_VERIFIED |
+| 10 listening modes, time-based suggestion with reason | DONE_AUTOMATED + device |
+| Live streams in Media3 session: HLS, redirects, ICY titles, background, notification | DONE_VERIFIED (non-HLS) |
+| Reconnect with backoff (2/5/10 s), failure memory, retry | DONE_AUTOMATED |
+| Data-use notice + data saver | DONE_VERIFIED |
+| Home, Radio tab, radio player, You screen, 4 palettes × dark/light, dark launch | DONE_VERIFIED (dark), goldens (light) |
+| Real sleep timer | DONE_AUTOMATED |
+| Audio Studio attached to real audio session; 10→N band mapping; persists across sessions | IMPLEMENTED_UNVERIFIED (audibly) |
 
-### Flutter UI & Design System (`app/lib/`)
-- **Design System (`design_system/`):** Dark AMOLED-first (`#09090D` / `#12121A` + `#8B5CF6`) and first-class Light theme (`#F7F6FB` / `#FFFFFF` + `#6D28D9`), tabular numerals, 48dp+ touch targets, reduced-motion support, and deterministic procedural `HangoutArtwork`.
-- **Navigation & Screens (`features/`):**
-  - `OnboardingScreen`: Value proposition + audio permission rationale + allow/skip flows.
-  - `HomeScreen`: Branded header, Daily Mix hero, Continue Listening, Quick Moods, Recently Added, permission-denied recovery.
-  - `LibraryScreen`: Songs, Albums, Artists, Folders, Genres + search, sort, loading, empty, error, and permission-denied states.
-  - `NowPlayingScreen`, `QueueScreen`, `LyricsScreen`: Hero artwork, seek bar, transport controls, Sleep Timer sheet, drag-to-reorder queue, synced lyrics & instrumental/unavailable states.
-  - `PlaylistsScreen` & `PlaylistDetailScreen`: Featured mix, Create Playlist modal, add/remove tracks.
-  - `DiscoverScreen`: Independent & rights-cleared pilot fixtures, genre chips, offline state.
-  - `AudioStudioScreen`: 10-band EQ, presets, custom preset saving, spectrum bars, Bass Boost, Virtualizer, and unsupported-device capability banner.
-  - `SettingsScreen` & `PremiumScreen`: Theme switcher (Dark/Light), Reduced Motion, playback toggles, diagnostic state previews, and one-time Lifetime Premium offer/restore flow.
+**Defects in the previous build that were fixed** (found during audit — the old report called these done):
+fixture tracks shown as the user's library; fake playback ticker ignoring native events; Audio Studio never attached to playback; "Buy Premium" granted premium with no billing; onboarding claimed permission without requesting it; "Grant Access"/"Retry" buttons that only flipped UI state; QA toggles in production Settings; two no-op toggles; missing `INTERNET` permission in the release manifest; fixture-based Discover catalogue.
 
-### Native Android Kotlin Layer (`app/android/app/src/main/kotlin/com/webappypie/hangoutmusic/`)
-- `MediaStoreScanner.kt`: Background `Dispatchers.IO` `MediaStore.Audio.Media` scanner with Android 13+ `READ_MEDIA_AUDIO` / legacy `READ_EXTERNAL_STORAGE` handling.
-- `HangoutPlaybackService.kt`: `Media3 1.11.1` `MediaSessionService` with `ExoPlayer`, `AudioAttributes` (`USAGE_MEDIA`), audio focus, `setHandleAudioBecomingNoisy(true)`, and `foregroundServiceType="mediaPlayback"`.
-- `AudioEffectsManager.kt`: Runtime capability detection and control for `Equalizer`, `BassBoost`, and `Virtualizer`.
-- `MainActivity.kt`: Typed `MethodChannel` / `EventChannel` bridges for library, playback, and audio effects.
+**WAPCentral:** new `radio` platform service + fixed dashboard→API kill-switch sync (was non-functional). See `WAPCENTRAL_PROVIDER_ARCHITECTURE.md`.
 
-### Persistence & Services (`app/lib/core/`)
-- `HangoutDatabase` (`sqflite`): Schema with `tracks`, `favorites`, `playlists`, `playlist_tracks`, `play_history`, and `excluded_folders` tables + indexes.
-- `WapCentralClient`: Implements documented `/health` and `/apps/app_1796034286191/service-status` endpoints with 5s timeout, fail-open offline resilience, `--dart-define=WAP_APP_KEY`, and no key logging.
-- `BillingGateway`: Clean abstraction for non-consumable lifetime Play Billing entitlement.
+## 2. Verification
+| Check | Result |
+|---|---|
+| `flutter analyze` | 0 issues |
+| `flutter test` | **67/67** (radio core 23, state 23, screens 10 incl. 1.4×/2.0× text, goldens 8, services 3) |
+| `flutter build apk --debug` | Built |
+| Device | 15 scenarios PASS — `DEVICE_TEST_REPORT.md` |
+| WAPCentral admin-api | 224/224 (18 new); validation 41/41; dashboard `tsc` clean |
+| Secret scan (staged) | No new secrets. Note: `app/android/app/google-services.json` (committed earlier) contains the Firebase Android API key — client config by design; **restrict it** to package + SHA-1 in Google Cloud Console |
 
----
+## 3. Self-critique & improvements made during QA
+1. Duplicate station listings → normalized-name collapse.
+2. Active mode chip off-screen → active mode first.
+3. Vague "Play radio" CTA → "Play *Mode* radio" + "Top pick".
+4. Unexplained "Worldwide" → "Worldwide · few *Mode* stations in *Country*".
+5. Carousels clipped at large text → text-scale-aware heights (tested 2.0×).
+6. Radio header overflow at 2.0× text → flexible area button.
+7. Data-use sheet overflow (9/16 cap) → scroll-controlled sheets.
+8. Sheets under bottom nav → root navigator.
+9. Redundant region in subtitles; nameless country row; "1 stations".
+10. White launch flash → brand-dark launch/window background.
 
-## 2. Verification Evidence
+## 4. Known limitations / risks
+- Radio Browser has no SLA; during testing only one API server (`de1`) was live. Mitigated by cache + stale-serve + WAPCentral proxy (when deployed).
+- Station streams are third-party: some will fail, some are unencrypted (cleartext permitted for streams only; API hosts pinned to https).
+- Station logos are displayed as directory listings; a takedown path exists (Hide; WAPCentral reports) but no formal process document yet.
+- `kotlin.incremental=false` added to work around a Windows cross-drive Kotlin cache bug (slower builds).
+- Legacy screens (Library/Playlists/Queue/Lyrics/Audio Studio) were not redesigned beyond fixes; Lyrics still renders only embedded/fixture data and must stay local-only.
+- Market review is hypothesis-level (not store-data-backed).
 
-| Check | Command | Result |
-|---|---|---|
-| **Static Analysis** | `flutter analyze` | **0 issues found** |
-| **Automated Tests** | `flutter test` | **16/16 tests passed** (`state_test.dart`, `screens_test.dart`, `services_test.dart`, `visual_qa_golden_test.dart`) |
-| **Accessibility Scaling** | `TextScaler.linear(1.4)` on `360x740` | **Passed** with zero overflow exceptions |
-| **Visual QA Renders** | `visual_qa_golden_test.dart` | Inspected 5 PNGs across `360x740`, `412x915`, `480x1040` in Dark & Light themes |
-| **Android APK Build** | `flutter build apk --debug` | **Succeeded** (`build\app\outputs\flutter-apk\app-debug.apk`, `compileSdk 36`, `targetSdk 36`) |
-| **Secret Scan** | `git grep --cached -n "wap_key_"` | **0 matches**; integration guides excluded in `.gitignore` |
+## 5. Costs
+No paid services added. Radio Browser is free. WAPCentral radio runs on existing infrastructure (only if deployed).
 
----
-
-## 3. Honest Limitations & Blockers for Release
-1. **Google Play Enforcement History (`BLOCKED`):** Original 2022 Play Store removal/suspension notice and developer account standing are still unknown.
-2. **WAPCentral SDKs (`BLOCKED`):** `wap_core_sdk`, `wap_ads_sdk`, `wap_notifications_sdk`, and `wap_promo_sdk` are not on `pub.dev`, and JSON schemas for `/ads/config` and `/notifications` are not in the guide.
-3. **Physical Device / Emulator Matrix (`NOT_VERIFIED_ON_DEVICE`):** Verified via `flutter test` + `assembleDebug` APK build; physical Android OEM playback/Bluetooth/notification-shade matrix testing has not been run yet.
-4. **Release Signing & Play Billing Product ID (`BLOCKED`):** Requires release keystore (outside Git) and Play Console `INAPP` product ID.
+## 6. Decisions needing the product owner
+1. **Merge & deploy** WAPCentral `feat/radio-catalog-provider`, then enable *Radio Catalog* for Hangout in the dashboard (production change).
+2. **Weather context:** approve adding MET Norway via WAPCentral (free, commercial-compatible, attribution) — or enable the existing WeatherAPI.com service after verifying its free-tier commercial terms.
+3. **Lyrics / metadata:** commercial plan with MetaBrainz? lyrics licensing route? Until then these stay off.
+4. **Events:** pursue a Ticketmaster agreement (revenue clause) or keep deferred.
+5. Existing release blockers unchanged: Play Console standing, Billing product ID, release signing.

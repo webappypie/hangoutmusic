@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../core/state/hangout_providers.dart';
 import '../../design_system/components/hangout_artwork.dart';
 import '../../design_system/components/hangout_widgets.dart';
@@ -23,7 +24,8 @@ class QueueScreen extends ConsumerWidget {
             const Text('Playing Next'),
             Text(
               '${queue.length} songs in queue',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 12),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(fontSize: 12),
             ),
           ],
         ),
@@ -31,10 +33,7 @@ class QueueScreen extends ConsumerWidget {
           if (queue.isNotEmpty)
             TextButton(
               onPressed: () => ref.read(playerProvider.notifier).clearQueue(),
-              child: Text(
-                'Clear Queue',
-                style: TextStyle(color: c.error),
-              ),
+              child: Text('Clear Queue', style: TextStyle(color: c.error)),
             ),
         ],
       ),
@@ -81,9 +80,8 @@ class QueueScreen extends ConsumerWidget {
                       ),
                     ),
                     child: ListTile(
-                      onTap: () => ref
-                          .read(playerProvider.notifier)
-                          .playTrack(track),
+                      onTap: () =>
+                          ref.read(playerProvider.notifier).playTrack(track),
                       leading: HangoutArtwork(
                         seed: track.artworkSeed,
                         size: 46,
@@ -105,7 +103,10 @@ class QueueScreen extends ConsumerWidget {
                       ),
                       trailing: ReorderableDragStartListener(
                         index: idx,
-                        child: Icon(Icons.drag_handle_rounded, color: c.textMuted),
+                        child: Icon(
+                          Icons.drag_handle_rounded,
+                          color: c.textMuted,
+                        ),
                       ),
                     ),
                   ),

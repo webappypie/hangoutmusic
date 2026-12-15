@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/ads/ads_service.dart';
+import '../ads/ad_slots.dart';
+
 import '../../core/models/music_models.dart';
 import '../../core/state/hangout_providers.dart';
 import '../../design_system/components/hangout_artwork.dart';
@@ -15,7 +19,13 @@ class LibraryScreen extends ConsumerStatefulWidget {
 
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   int _selectedCategory = 0;
-  static const _categories = ['Songs', 'Albums', 'Artists', 'Folders', 'Genres'];
+  static const _categories = [
+    'Songs',
+    'Albums',
+    'Artists',
+    'Folders',
+    'Genres',
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +98,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
             // Search bar
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: HangoutSpacing.md),
+              padding: const EdgeInsets.symmetric(
+                horizontal: HangoutSpacing.md,
+              ),
               child: TextField(
                 onChanged: (q) =>
                     ref.read(libraryProvider.notifier).setSearchQuery(q),
@@ -152,14 +164,29 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         kind: HangoutViewStateKind.permissionDenied,
         title: 'Media permission required',
         message: 'Allow audio access to scan and organize your local music.',
-        actionLabel: 'Grant Access',
-        onAction: () => ref
-            .read(appSettingsProvider.notifier)
-            .setPermissionState(MediaPermissionState.granted),
+        actionLabel: 'Allow access',
+        onAction: () => ref.read(libraryProvider.notifier).scanDeviceLibrary(),
       );
     }
 
     switch (settings.libraryLoadState) {
+      case LibraryLoadState.idle:
+        if (tracks.isEmpty &&
+            settings.permissionState != MediaPermissionState.granted) {
+          return HangoutStateView(
+            kind: HangoutViewStateKind.empty,
+            title: 'Play music saved on this phone',
+            message: 'Allow music access to browse your songs. Files stay on your device.',
+            actionLabel: 'Allow access',
+            onAction: () =>
+                ref.read(libraryProvider.notifier).scanDeviceLibrary(),
+          );
+        }
+        return const HangoutStateView(
+          kind: HangoutViewStateKind.loading,
+          title: 'Getting your library ready…',
+          message: 'Reading your music on this phone.',
+        );
       case LibraryLoadState.loading:
         return const HangoutStateView(
           kind: HangoutViewStateKind.loading,
@@ -171,20 +198,18 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           kind: HangoutViewStateKind.error,
           title: 'Could not read MediaStore',
           message: 'A recoverable indexing error occurred. Try rescanning.',
-          actionLabel: 'Retry Scan',
-          onAction: () => ref
-              .read(appSettingsProvider.notifier)
-              .setLibraryLoadState(LibraryLoadState.ready),
+          actionLabel: 'Retry scan',
+          onAction: () =>
+              ref.read(libraryProvider.notifier).scanDeviceLibrary(),
         );
       case LibraryLoadState.empty:
         return HangoutStateView(
           kind: HangoutViewStateKind.empty,
           title: 'No audio files found',
           message: 'Add MP3, FLAC, AAC, or WAV files to your device to see them here.',
-          actionLabel: 'Rescan Device',
-          onAction: () => ref
-              .read(appSettingsProvider.notifier)
-              .setLibraryLoadState(LibraryLoadState.ready),
+          actionLabel: 'Rescan',
+          onAction: () =>
+              ref.read(libraryProvider.notifier).scanDeviceLibrary(),
         );
       case LibraryLoadState.ready:
         if (tracks.isEmpty) {
@@ -242,17 +267,15 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                           entries[idx].key,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontSize: 14,
-                              ),
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontSize: 14),
                         ),
                         Text(
                           '${first.artist} • ${albumTracks.length} songs',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                fontSize: 12,
-                              ),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(fontSize: 12),
                         ),
                       ],
                     ),
@@ -300,10 +323,25 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         }
 
         // Songs list
+        final ads = ref.watch(adsAllowedProvider);
+        const interleave = NativeAdInterleave(firstAfter: 6, every: 15);
         return ListView.builder(
           padding: const EdgeInsets.symmetric(horizontal: HangoutSpacing.xs),
-          itemCount: tracks.length,
-          itemBuilder: (_, idx) {
+          itemCount: interleave.itemCount(tracks.length, enabled: ads),
+          itemBuilder: (_, i) {
+            final slot = interleave.resolve(i, tracks.length, enabled: ads);
+            if (slot.isAd) {
+              return const NativeAdSlot(
+                placementKey: AdPlacements.libraryListNative,
+                padding: EdgeInsets.fromLTRB(
+                  HangoutSpacing.xs,
+                  HangoutSpacing.xs,
+                  HangoutSpacing.xs,
+                  HangoutSpacing.xs,
+                ),
+              );
+            }
+            final idx = slot.row;
             final track = tracks[idx];
             return HangoutTrackTile(
               title: track.title,

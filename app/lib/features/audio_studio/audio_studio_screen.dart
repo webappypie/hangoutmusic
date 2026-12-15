@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/data/dev_fixtures.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/data/eq_defaults.dart';
+import '../../core/models/music_models.dart';
 import '../../core/state/hangout_providers.dart';
 import '../../design_system/components/hangout_artwork.dart';
 import '../../design_system/components/hangout_widgets.dart';
@@ -32,7 +35,8 @@ class _AudioStudioScreenState extends ConsumerState<AudioStudioScreen> {
             const Text('Audio Studio'),
             Text(
               'Applies to Hangout playback session',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 12),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(fontSize: 12),
             ),
           ],
         ),
@@ -56,9 +60,8 @@ class _AudioStudioScreenState extends ConsumerState<AudioStudioScreen> {
                   Expanded(
                     child: Text(
                       'Hardware audio effects are unavailable on the current output route or device.',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: c.textPrimary,
-                          ),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: c.textPrimary),
                     ),
                   ),
                 ],
@@ -125,11 +128,13 @@ class _AudioStudioScreenState extends ConsumerState<AudioStudioScreen> {
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         Switch(
-                          value: studio.eqEnabled && settings.audioEffectsSupported,
+                          value:
+                              studio.eqEnabled &&
+                              settings.audioEffectsSupported,
                           onChanged: settings.audioEffectsSupported
                               ? (v) => ref
-                                  .read(audioStudioProvider.notifier)
-                                  .toggleEq(v)
+                                    .read(audioStudioProvider.notifier)
+                                    .toggleEq(v)
                               : null,
                         ),
                       ],
@@ -149,9 +154,7 @@ class _AudioStudioScreenState extends ConsumerState<AudioStudioScreen> {
                                   gain >= 0
                                       ? '+${gain.round()}'
                                       : '${gain.round()}',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyMedium
+                                  style: Theme.of(context).textTheme.bodyMedium
                                       ?.copyWith(
                                         fontSize: 10.5,
                                         fontFeatures: const [
@@ -166,20 +169,21 @@ class _AudioStudioScreenState extends ConsumerState<AudioStudioScreen> {
                                       min: -12,
                                       max: 12,
                                       value: gain,
-                                      onChanged: (studio.eqEnabled &&
+                                      onChanged:
+                                          (studio.eqEnabled &&
                                               settings.audioEffectsSupported)
                                           ? (v) => ref
-                                              .read(audioStudioProvider.notifier)
-                                              .setBandGain(i, v)
+                                                .read(
+                                                  audioStudioProvider.notifier,
+                                                )
+                                                .setBandGain(i, v)
                                           : null,
                                     ),
                                   ),
                                 ),
                                 Text(
-                                  DevFixtures.eqBandLabels[i],
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyMedium
+                                  EqDefaults.bandLabels[i],
+                                  style: Theme.of(context).textTheme.bodyMedium
                                       ?.copyWith(fontSize: 10.5),
                                 ),
                               ],
@@ -201,12 +205,17 @@ class _AudioStudioScreenState extends ConsumerState<AudioStudioScreen> {
               runSpacing: 8,
               children: [
                 for (final preset in studio.presets)
-                  HangoutPillChip(
-                    label: preset.name,
-                    selected: studio.activePresetId == preset.id,
-                    onTap: () => ref
-                        .read(audioStudioProvider.notifier)
-                        .selectPreset(preset),
+                  GestureDetector(
+                    onLongPress: preset.isCustom
+                        ? () => _confirmDelete(context, ref, preset)
+                        : null,
+                    child: HangoutPillChip(
+                      label: preset.name,
+                      selected: studio.activePresetId == preset.id,
+                      onTap: () => ref
+                          .read(audioStudioProvider.notifier)
+                          .selectPreset(preset),
+                    ),
                   ),
               ],
             ),
@@ -264,9 +273,17 @@ class _AudioStudioScreenState extends ConsumerState<AudioStudioScreen> {
                 const SizedBox(width: HangoutSpacing.sm),
                 Expanded(
                   child: HangoutPrimaryButton(
+                    key: const Key('eq_save_preset'),
                     label: 'Save Preset',
-                    icon: Icons.check_rounded,
-                    onPressed: () => _showSavePresetDialog(context, ref),
+                    icon:
+                        ref.watch(
+                          appSettingsProvider.select((s) => s.isPremium),
+                        )
+                        ? Icons.check_rounded
+                        : Icons.lock_rounded,
+                    onPressed: () => ref.read(appSettingsProvider).isPremium
+                        ? _showSavePresetDialog(context, ref)
+                        : context.push('/premium'),
                   ),
                 ),
               ],
@@ -283,12 +300,13 @@ class _AudioStudioScreenState extends ConsumerState<AudioStudioScreen> {
                       subtitle: const Text(
                         'Low-frequency enhancement when supported by output hardware',
                       ),
-                      value: studio.bassBoostEnabled &&
+                      value:
+                          studio.bassBoostEnabled &&
                           settings.audioEffectsSupported,
                       onChanged: settings.audioEffectsSupported
                           ? (v) => ref
-                              .read(audioStudioProvider.notifier)
-                              .toggleBassBoost(v)
+                                .read(audioStudioProvider.notifier)
+                                .toggleBassBoost(v)
                           : null,
                     ),
                     if (studio.bassBoostEnabled &&
@@ -303,13 +321,16 @@ class _AudioStudioScreenState extends ConsumerState<AudioStudioScreen> {
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Spatial Virtualizer'),
-                      subtitle: const Text('Subtle stereo widening for headphones'),
-                      value: studio.virtualizerEnabled &&
+                      subtitle: const Text(
+                        'Subtle stereo widening for headphones',
+                      ),
+                      value:
+                          studio.virtualizerEnabled &&
                           settings.audioEffectsSupported,
                       onChanged: settings.audioEffectsSupported
                           ? (v) => ref
-                              .read(audioStudioProvider.notifier)
-                              .toggleVirtualizer(v)
+                                .read(audioStudioProvider.notifier)
+                                .toggleVirtualizer(v)
                           : null,
                     ),
                   ],
@@ -317,6 +338,30 @@ class _AudioStudioScreenState extends ConsumerState<AudioStudioScreen> {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  void _confirmDelete(BuildContext context, WidgetRef ref, EqPreset preset) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Delete "${preset.name}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              ref
+                  .read(audioStudioProvider.notifier)
+                  .deleteCustomPreset(preset.id);
+              Navigator.pop(ctx);
+            },
+            child: const Text('Delete'),
+          ),
         ],
       ),
     );
@@ -340,7 +385,9 @@ class _AudioStudioScreenState extends ConsumerState<AudioStudioScreen> {
           ),
           FilledButton(
             onPressed: () {
-              ref.read(audioStudioProvider.notifier).saveCustomPreset(ctrl.text);
+              ref
+                  .read(audioStudioProvider.notifier)
+                  .saveCustomPreset(ctrl.text);
               Navigator.pop(ctx);
             },
             child: const Text('Save'),

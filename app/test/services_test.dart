@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hangout_music/core/models/music_models.dart';
 import 'package:hangout_music/core/services/billing_gateway.dart';
@@ -54,7 +55,10 @@ void main() {
   group('LocalDevBillingGateway', () {
     test('purchases and restores lifetime entitlement', () async {
       final gateway = LocalDevBillingGateway();
-      expect(await gateway.queryEntitlement(), PremiumPurchaseState.notPurchased);
+      expect(
+        await gateway.queryEntitlement(),
+        PremiumPurchaseState.notPurchased,
+      );
       expect(await gateway.purchaseLifetime(), PremiumPurchaseState.purchased);
       expect(await gateway.restorePurchases(), PremiumPurchaseState.purchased);
     });

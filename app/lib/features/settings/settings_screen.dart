@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/location/location_context.dart';
 import '../../core/models/music_models.dart';
+import '../../core/notifications/notification_links.dart';
+import '../../core/platform/app_links.dart';
 import '../../core/state/hangout_providers.dart';
 import '../../core/state/radio_providers.dart';
 import '../../design_system/tokens.dart';
@@ -197,15 +200,52 @@ class SettingsScreen extends ConsumerWidget {
                         )
                       : null,
                 ),
-                const ListTile(
-                  leading: Icon(Icons.shield_outlined),
-                  title: Text('What leaves your phone'),
-                  subtitle: Text(
-                    'Station searches go to the radio-browser.info directory, and each stream is fetched from its station. '
-                    'WebAppyPie WAPCentral service receives a random install ID (to deliver notifications and sync read state), '
-                    'a push token, and anonymous promotion views and taps. Google Play handles purchases. '
-                    'Your songs, Studio edits, listening history and favourites are never uploaded.',
+                SwitchListTile(
+                  key: const Key('settings_usage_analytics'),
+                  secondary: const Icon(Icons.insights_outlined),
+                  title: const Text('Share anonymous usage statistics'),
+                  subtitle: const Text(
+                    'App opens and screens viewed, via Google Analytics. Never your songs, files or searches.',
                   ),
+                  value: settings.usageAnalytics,
+                  onChanged: (v) => ref
+                      .read(appSettingsProvider.notifier)
+                      .setUsageAnalytics(v),
+                ),
+              ],
+            ),
+
+            const _GroupLabel('Support'),
+            _Group(
+              children: [
+                _LinkTile(
+                  key: const Key('settings_help'),
+                  icon: Icons.support_agent_rounded,
+                  title: 'Help & Contact',
+                  subtitle: 'Questions, feedback or a problem to report',
+                  url: HangoutLinks.help,
+                ),
+                ListTile(
+                  key: const Key('settings_rate'),
+                  leading: const Icon(Icons.star_outline_rounded),
+                  title: const Text('Rate App'),
+                  subtitle: const Text(
+                    'Tell others what you think on Google Play',
+                  ),
+                  trailing: const Icon(Icons.open_in_new_rounded, size: 20),
+                  onTap: () async {
+                    final ok = await openStoreListing();
+                    if (!ok && context.mounted) {
+                      _cannotOpen(context, HangoutLinks.playStoreWeb);
+                    }
+                  },
+                ),
+                _LinkTile(
+                  key: const Key('settings_more_apps'),
+                  icon: Icons.apps_rounded,
+                  title: 'More Apps',
+                  subtitle: 'Other apps from WebAppyPie',
+                  url: HangoutLinks.moreApps,
                 ),
               ],
             ),
@@ -213,22 +253,33 @@ class SettingsScreen extends ConsumerWidget {
             const _GroupLabel('About'),
             _Group(
               children: [
-                const ListTile(
-                  leading: Icon(Icons.info_outline_rounded),
-                  title: Text('Hangout 1.2.0'),
-                  subtitle: Text('Music that moves with you'),
-                ),
                 ListTile(
-                  leading: const Icon(Icons.favorite_outline_rounded),
-                  title: const Text('Credits'),
+                  key: const Key('settings_version'),
+                  leading: const Icon(Icons.info_outline_rounded),
+                  title: Text(
+                    'Hangout ${ref.watch(appVersionProvider).value ?? ''}'
+                        .trim(),
+                  ),
                   subtitle: const Text(
-                    'Station directory: radio-browser.info, a free community project. Streams belong to their stations.',
+                    'Music that moves with you · Open-source licences',
                   ),
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: 'Hangout',
-                    applicationVersion: '1.2.0',
+                    applicationVersion: ref.read(appVersionProvider).value,
                   ),
+                ),
+                _LinkTile(
+                  key: const Key('settings_privacy_policy'),
+                  icon: Icons.privacy_tip_outlined,
+                  title: 'Privacy Policy',
+                  url: HangoutLinks.privacyPolicy,
+                ),
+                _LinkTile(
+                  key: const Key('settings_terms'),
+                  icon: Icons.description_outlined,
+                  title: 'Terms of Use',
+                  url: HangoutLinks.termsOfUse,
                 ),
               ],
             ),
@@ -236,6 +287,49 @@ class SettingsScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+void _cannotOpen(BuildContext context, String url) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text('Couldn\'t open a browser. Visit $url'),
+        action: SnackBarAction(
+          label: 'Copy link',
+          onPressed: () => Clipboard.setData(ClipboardData(text: url)),
+        ),
+      ),
+    );
+}
+
+/// A Settings row that opens a public web page in the user's browser.
+class _LinkTile extends StatelessWidget {
+  const _LinkTile({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.url,
+    this.subtitle,
+  });
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(icon),
+      title: Text(title),
+      subtitle: subtitle == null ? null : Text(subtitle!),
+      trailing: const Icon(Icons.open_in_new_rounded, size: 20),
+      onTap: () async {
+        final ok = await openLink(context, url);
+        if (!ok && context.mounted) _cannotOpen(context, url);
+      },
     );
   }
 }

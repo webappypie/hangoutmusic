@@ -45,7 +45,8 @@ class _SourceSheetState extends ConsumerState<_SourceSheet> {
       if (src != null && mounted) Navigator.of(context).pop(src);
     } on StudioException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
       }
     } finally {
       if (mounted) setState(() => _picking = false);
@@ -88,7 +89,9 @@ class _SourceSheetState extends ConsumerState<_SourceSheet> {
               HangoutSpacing.xs,
             ),
             child: FilledButton.tonalIcon(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
               onPressed: _picking ? null : _browse,
               icon: const Icon(Icons.folder_open_rounded),
               label: const Text('Browse audio files'),
@@ -117,11 +120,16 @@ class _SourceSheetState extends ConsumerState<_SourceSheet> {
                     padding: const EdgeInsets.all(HangoutSpacing.lg),
                     child: Column(
                       children: [
-                        Icon(Icons.library_music_outlined, size: 40, color: c.textMuted),
+                        Icon(
+                          Icons.library_music_outlined,
+                          size: 40,
+                          color: c.textMuted,
+                        ),
                         const SizedBox(height: HangoutSpacing.sm),
                         Text(
                           library.tracks.isEmpty
-                              ? (settings.permissionState == MediaPermissionState.granted
+                              ? (settings.permissionState ==
+                                        MediaPermissionState.granted
                                     ? 'No songs found on this phone. Use "Browse audio files" instead.'
                                     : 'Allow music access to pick songs from your library, or browse for a file.')
                               : 'No songs match "$_query".',
@@ -129,10 +137,12 @@ class _SourceSheetState extends ConsumerState<_SourceSheet> {
                           style: t.bodyMedium?.copyWith(color: c.textSecondary),
                         ),
                         if (library.tracks.isEmpty &&
-                            settings.permissionState != MediaPermissionState.granted)
+                            settings.permissionState !=
+                                MediaPermissionState.granted)
                           TextButton(
-                            onPressed: () =>
-                                ref.read(libraryProvider.notifier).scanDeviceLibrary(),
+                            onPressed: () => ref
+                                .read(libraryProvider.notifier)
+                                .scanDeviceLibrary(),
                             child: const Text('Allow music access'),
                           ),
                       ],
@@ -150,13 +160,18 @@ class _SourceSheetState extends ConsumerState<_SourceSheet> {
                           radius: 10,
                           hasEmbeddedArt: tr.hasEmbeddedArt,
                         ),
-                        title: Text(tr.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        title: Text(
+                          tr.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         subtitle: Text(
                           '${tr.artist} · ${formatClock(tr.duration)}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        onTap: () => Navigator.of(context).pop(sourceFromTrack(tr)),
+                        onTap: () =>
+                            Navigator.of(context).pop(sourceFromTrack(tr)),
                       );
                     },
                   ),

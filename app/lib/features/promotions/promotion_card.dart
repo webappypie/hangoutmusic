@@ -6,11 +6,20 @@ import '../../core/notifications/notification_links.dart';
 import '../../core/promotions/promotion_service.dart';
 import '../../design_system/tokens.dart';
 
-
 /// The Home "Sponsored" card. Takes no space at all when WAPCentral has no
 /// enabled campaign, is unreachable, or the user has Premium.
 class PromotionSection extends ConsumerStatefulWidget {
-  const PromotionSection({super.key});
+  const PromotionSection({
+    super.key,
+    this.padding = const EdgeInsets.fromLTRB(
+      HangoutSpacing.md,
+      HangoutSpacing.md,
+      HangoutSpacing.md,
+      0,
+    ),
+  });
+
+  final EdgeInsetsGeometry padding;
 
   @override
   ConsumerState<PromotionSection> createState() => _PromotionSectionState();
@@ -27,25 +36,36 @@ class _PromotionSectionState extends ConsumerState<PromotionSection> {
     );
   }
 
+  Future<void> _open(PromoPayload promo, String url) async {
+    ref.read(promotionServiceProvider).recordClick(promo.campaignId!);
+    final ok = await openLink(context, url);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Couldn\'t open this offer')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final promo = ref.watch(activePromotionProvider);
     if (promo == null) return const SizedBox.shrink();
     _impression(promo.campaignId!);
+    final url = promo.storeUrl?.trim();
+    final openable = url != null && url.isNotEmpty && isOpenableLink(url);
+
+    // The campaign's own animated (or video) banner designed in WAPCentral;
+    // the SDK keeps it labelled, muted and still under reduced motion.
+    final rich = WapRichPromo.build(
+      promo,
+      onTap: openable ? () => _open(promo, url) : null,
+      margin: EdgeInsets.zero,
+    );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(HangoutSpacing.md, HangoutSpacing.lg, HangoutSpacing.md, 0),
-      child: PromotionCard(
-        promo: promo,
-        onOpen: (url) async {
-          ref.read(promotionServiceProvider).recordClick(promo.campaignId!);
-          final ok = await openLink(context, url);
-          if (!ok && context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Couldn\'t open this offer')),
-            );
-          }
-        },
-      ),
+      padding: widget.padding,
+      child:
+          rich ??
+          PromotionCard(promo: promo, onOpen: (url) => _open(promo, url)),
     );
   }
 }
@@ -107,14 +127,23 @@ class PromotionCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 1,
+                          ),
                           decoration: BoxDecoration(
-                            border: Border.all(color: c.textMuted.withValues(alpha: 0.6)),
+                            border: Border.all(
+                              color: c.textMuted.withValues(alpha: 0.6),
+                            ),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
                             label,
-                            style: t.labelSmall?.copyWith(color: c.textSecondary, fontSize: 10, letterSpacing: 0.3),
+                            style: t.labelSmall?.copyWith(
+                              color: c.textSecondary,
+                              fontSize: 10,
+                              letterSpacing: 0.3,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -122,14 +151,18 @@ class PromotionCard extends StatelessWidget {
                           promo.title!.trim(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                          style: t.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                         if (description != null)
                           Text(
                             description,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: t.bodySmall?.copyWith(color: c.textSecondary),
+                            style: t.bodySmall?.copyWith(
+                              color: c.textSecondary,
+                            ),
                           ),
                       ],
                     ),
@@ -145,7 +178,11 @@ class PromotionCard extends StatelessWidget {
                           visualDensity: VisualDensity.compact,
                         ),
                         onPressed: () => onOpen(url),
-                        child: Text(cta, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        child: Text(
+                          cta,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                   ],

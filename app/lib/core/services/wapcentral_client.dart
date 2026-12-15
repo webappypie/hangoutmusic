@@ -14,7 +14,7 @@ abstract final class WapCentralConfig {
   static const origin = 'https://wapcentral.webappypie.com';
   static const platformBaseUrl = '$origin/api/platform/v1';
   static const appKey = String.fromEnvironment('WAP_APP_KEY');
-  static const appVersion = '1.2.0';
+  static const appVersion = '4.0.1';
 
   static bool get hasKey => appKey.isNotEmpty;
 
@@ -148,9 +148,8 @@ class WapCentralClient {
   }) async {
     if (!isConfigured) return null;
     try {
-      final uri = Uri.parse('$baseUrl/notifications').replace(
-        queryParameters: {'deviceId': deviceId, 'limit': '$limit'},
-      );
+      final uri = Uri.parse('$baseUrl/notifications')
+          .replace(queryParameters: {'deviceId': deviceId, 'limit': '$limit'});
       final res = await _http.get(uri, headers: _headers).timeout(timeout);
       if (res.statusCode != 200) return null;
       final body = json.decode(res.body);
@@ -168,10 +167,10 @@ class WapCentralClient {
     }
   }
 
-  Future<bool> markNotificationRead(String id, String deviceId) =>
-      _post('/notifications/${Uri.encodeComponent(id)}/read', {
-        'deviceId': deviceId,
-      });
+  Future<bool> markNotificationRead(String id, String deviceId) => _post(
+    '/notifications/${Uri.encodeComponent(id)}/read',
+    {'deviceId': deviceId},
+  );
 
   Future<bool> markAllNotificationsRead(String deviceId) =>
       _post('/notifications/read-all', {'deviceId': deviceId});

@@ -21,9 +21,15 @@ import '../features/notifications/notification_detail_screen.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/studio/studio_screen.dart';
 
+/// Extra navigator observers (Google Analytics screen views in production).
+final routerObserversProvider = Provider<List<NavigatorObserver>>(
+  (ref) => const [],
+);
+
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/home',
+    observers: ref.read(routerObserversProvider),
     redirect: (context, state) {
       final done = ref.read(appSettingsProvider).onboardingComplete;
       final atOnboarding = state.matchedLocation == '/onboarding';
@@ -99,10 +105,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(
-                path: '/studio',
-                builder: (_, _) => const StudioScreen(),
-              ),
+              GoRoute(path: '/studio', builder: (_, _) => const StudioScreen()),
             ],
           ),
         ],

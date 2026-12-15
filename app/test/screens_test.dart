@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hangout_music/app/hangout_app.dart';
@@ -192,21 +193,73 @@ void main() {
     expect(find.text('World 20'), findsOneWidget);
   });
 
-  testWidgets('Settings (header gear): palettes, radio and privacy; no QA toggles', (
+  testWidgets(
+    'Settings (header gear): palettes, radio and privacy; no QA toggles',
+    (tester) async {
+      final container = await pumpApp(tester);
+      await tester.tap(find.byKey(const Key('home_settings')));
+      await tester.pumpAndSettle();
+      expect(find.text('Settings'), findsOneWidget);
+      expect(find.byKey(const Key('settings_premium_card')), findsOneWidget);
+      expect(find.textContaining('Unlimited custom equalizer'), findsNothing);
+      expect(find.text('Aurora'), findsOneWidget);
+      expect(find.textContaining('Simulate'), findsNothing);
+      expect(find.textContaining('State Preview'), findsNothing);
+      await tester.tap(find.text('Ember'));
+      await tester.pumpAndSettle();
+      expect(container.read(appSettingsProvider).palette.name, 'ember');
+    },
+  );
+
+  testWidgets('Settings: support and legal links; no Credits or data blurb', (
     tester,
   ) async {
-    final container = await pumpApp(tester);
+    final opened = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('com.webappypie.hangoutmusic/app'),
+      (call) async {
+        opened.add(call);
+        if (call.method == 'appVersion') {
+          return {'versionName': '4.0.1', 'versionCode': 41};
+        }
+        return true;
+      },
+    );
+    await pumpApp(tester);
     await tester.tap(find.byKey(const Key('home_settings')));
     await tester.pumpAndSettle();
-    expect(find.text('Settings'), findsOneWidget);
-    expect(find.byKey(const Key('settings_premium_card')), findsOneWidget);
-    expect(find.textContaining('Unlimited custom equalizer'), findsNothing);
-    expect(find.text('Aurora'), findsOneWidget);
-    expect(find.textContaining('Simulate'), findsNothing);
-    expect(find.textContaining('State Preview'), findsNothing);
-    await tester.tap(find.text('Ember'));
-    await tester.pumpAndSettle();
-    expect(container.read(appSettingsProvider).palette.name, 'ember');
+
+    expect(find.text('What leaves your phone'), findsNothing);
+    expect(find.text('Credits'), findsNothing);
+
+    Future<void> tapRow(String key) async {
+      await tester.scrollUntilVisible(
+        find.byKey(Key(key)),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+
+    await tapRow('settings_help');
+    await tapRow('settings_rate');
+    await tapRow('settings_more_apps');
+    await tapRow('settings_privacy_policy');
+    await tapRow('settings_terms');
+    expect(find.text('Hangout 4.0.1 (41)'), findsOneWidget);
+
+    final urls = [
+      for (final c in opened)
+        if (c.method == 'openUrl') (c.arguments as Map)['url'],
+    ];
+    expect(urls, [
+      'https://webappypie.com/support?platform=android&type=mobile-app&application=hangoutmusic',
+      'https://webappypie.com/apps-products',
+      'https://webappypie.com/apps-products/hangoutmusic/privacy-policy',
+      'https://webappypie.com/apps-products/hangoutmusic/terms-conditions',
+    ]);
+    expect(opened.where((c) => c.method == 'openStoreListing'), hasLength(1));
   });
 
   testWidgets('Library states use real actions, not fake state flips', (

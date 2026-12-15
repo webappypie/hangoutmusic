@@ -12,9 +12,17 @@ import 'waveform_view.dart';
 
 enum StudioTool {
   trim('Trim', 'Keep only the part you choose', Icons.content_cut_rounded),
-  cut('Cut out', 'Remove a part from the middle', Icons.remove_circle_outline_rounded),
+  cut(
+    'Cut out',
+    'Remove a part from the middle',
+    Icons.remove_circle_outline_rounded,
+  ),
   split('Split', 'Make two files at a point', Icons.call_split_rounded),
-  fade('Fade & volume', 'Smooth starts, ends and loudness', Icons.graphic_eq_rounded),
+  fade(
+    'Fade & volume',
+    'Smooth starts, ends and loudness',
+    Icons.graphic_eq_rounded,
+  ),
   merge('Merge', 'Join songs back to back', Icons.queue_music_rounded),
   mix('Mix', 'Layer one track over another', Icons.layers_rounded);
 
@@ -93,12 +101,14 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     });
     try {
       _loadProgress = 0;
-      final w = await ref.read(studioBridgeProvider).analyze(
-        src.uri,
-        onProgress: (p) {
-          if (mounted) setState(() => _loadProgress = p);
-        },
-      );
+      final w = await ref
+          .read(studioBridgeProvider)
+          .analyze(
+            src.uri,
+            onProgress: (p) {
+              if (mounted) setState(() => _loadProgress = p);
+            },
+          );
       if (!mounted) return;
       final d = w.duration;
       setState(() {
@@ -141,7 +151,10 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       StudioTool.trim || StudioTool.fade => (_start, _end),
       // Hear the join: 3 s before the cut, then the bridge is audible on export.
       StudioTool.cut => (_start - const Duration(seconds: 3), _start),
-      StudioTool.split => (_start - const Duration(seconds: 3), _start + const Duration(seconds: 3)),
+      StudioTool.split => (
+        _start - const Duration(seconds: 3),
+        _start + const Duration(seconds: 3),
+      ),
       _ => (Duration.zero, _total),
     };
     await notifier.toggle(
@@ -227,7 +240,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
           title: const Text('Splitting…'),
           content: ValueListenableBuilder<double>(
             valueListenable: progress,
-            builder: (_, p, _) => LinearProgressIndicator(value: p <= 0 ? null : p),
+            builder: (_, p, _) =>
+                LinearProgressIndicator(value: p <= 0 ? null : p),
           ),
           actions: [
             TextButton(
@@ -264,13 +278,18 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       await ref.read(studioExportsProvider.notifier).refresh();
       if (mounted) Navigator.of(context).pop();
       messenger.showSnackBar(
-        SnackBar(content: Text('Made 2 files: "${a.name}" and part 2. Find them in Studio.')),
+        SnackBar(
+          content: Text(
+            'Made 2 files: "${a.name}" and part 2. Find them in Studio.',
+          ),
+        ),
       );
       if (mounted) Navigator.of(context).maybePop();
     } on StudioException catch (e) {
       await ref.read(studioExportsProvider.notifier).refresh();
       if (mounted) Navigator.of(context).pop();
-      if (!e.cancelled) messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      if (!e.cancelled)
+        messenger.showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
@@ -278,7 +297,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     setState(() {
       if (start) {
         final v = _start + Duration(milliseconds: ms);
-        final max = widget.tool == StudioTool.split ? _total : _end - const Duration(milliseconds: 300);
+        final max = widget.tool == StudioTool.split
+            ? _total
+            : _end - const Duration(milliseconds: 300);
         _start = v < Duration.zero ? Duration.zero : (v > max ? max : v);
       } else {
         final v = _end + Duration(milliseconds: ms);
@@ -293,7 +314,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
     final src = _source;
-    final previewing = src != null && ref.watch(studioPreviewProvider) == src.uri;
+    final previewing =
+        src != null && ref.watch(studioPreviewProvider) == src.uri;
     final tool = widget.tool;
     final kept = switch (tool) {
       StudioTool.cut => _total - (_end - _start),
@@ -314,9 +336,17 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
           : ListView(
               padding: const EdgeInsets.all(HangoutSpacing.md),
               children: [
-                Text(src.title, style: t.titleLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
+                Text(
+                  src.title,
+                  style: t.titleLarge,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 if (src.artist != null && src.artist!.isNotEmpty)
-                  Text(src.artist!, style: t.bodyMedium?.copyWith(color: c.textSecondary)),
+                  Text(
+                    src.artist!,
+                    style: t.bodyMedium?.copyWith(color: c.textSecondary),
+                  ),
                 const SizedBox(height: HangoutSpacing.md),
                 if (_loading)
                   Container(
@@ -332,7 +362,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                         SizedBox(
                           width: 180,
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(HangoutRadii.pill),
+                            borderRadius: BorderRadius.circular(
+                              HangoutRadii.pill,
+                            ),
                             child: LinearProgressIndicator(
                               value: _loadProgress <= 0 ? null : _loadProgress,
                               minHeight: 6,
@@ -371,23 +403,35 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                   const SizedBox(height: HangoutSpacing.xs),
                   Row(
                     children: [
-                      Text('0:00', style: t.bodySmall?.copyWith(color: c.textMuted)),
+                      Text(
+                        '0:00',
+                        style: t.bodySmall?.copyWith(color: c.textMuted),
+                      ),
                       const Spacer(),
                       Text(
                         switch (tool) {
                           StudioTool.cut => 'Result ${formatClock(kept)}',
-                          StudioTool.split => 'Part 1 ${formatClock(_start)} · Part 2 ${formatClock(_total - _start)}',
+                          StudioTool.split =>
+                            'Part 1 ${formatClock(_start)} · Part 2 ${formatClock(_total - _start)}',
                           _ => 'Selection ${formatClock(kept)}',
                         },
-                        style: t.bodySmall?.copyWith(color: c.textSecondary, fontWeight: FontWeight.w600),
+                        style: t.bodySmall?.copyWith(
+                          color: c.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       const Spacer(),
-                      Text(formatClock(_total), style: t.bodySmall?.copyWith(color: c.textMuted)),
+                      Text(
+                        formatClock(_total),
+                        style: t.bodySmall?.copyWith(color: c.textMuted),
+                      ),
                     ],
                   ),
                   const SizedBox(height: HangoutSpacing.md),
                   _TimeRow(
-                    label: tool == StudioTool.split ? 'Split at' : (tool == StudioTool.cut ? 'Remove from' : 'Start'),
+                    label: tool == StudioTool.split
+                        ? 'Split at'
+                        : (tool == StudioTool.cut ? 'Remove from' : 'Start'),
                     value: _start,
                     onNudge: (ms) => _nudge(true, ms),
                   ),
@@ -399,16 +443,24 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                     ),
                   const SizedBox(height: HangoutSpacing.sm),
                   OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
                     onPressed: _preview,
-                    icon: Icon(previewing ? Icons.stop_rounded : Icons.play_arrow_rounded),
-                    label: Text(previewing
-                        ? 'Stop preview'
-                        : switch (tool) {
-                            StudioTool.cut => 'Hear up to the cut',
-                            StudioTool.split => 'Hear around the split',
-                            _ => 'Preview selection',
-                          }),
+                    icon: Icon(
+                      previewing
+                          ? Icons.stop_rounded
+                          : Icons.play_arrow_rounded,
+                    ),
+                    label: Text(
+                      previewing
+                          ? 'Stop preview'
+                          : switch (tool) {
+                              StudioTool.cut => 'Hear up to the cut',
+                              StudioTool.split => 'Hear around the split',
+                              _ => 'Preview selection',
+                            },
+                    ),
                   ),
                   const SizedBox(height: HangoutSpacing.lg),
                   _Panel(
@@ -432,7 +484,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                       ],
                       _SliderRow(
                         label: 'Volume',
-                        valueLabel: '${_gainDb >= 0 ? '+' : ''}${_gainDb.toStringAsFixed(0)} dB',
+                        valueLabel:
+                            '${_gainDb >= 0 ? '+' : ''}${_gainDb.toStringAsFixed(0)} dB',
                         value: _gainDb,
                         min: -12,
                         max: 12,
@@ -442,7 +495,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         title: const Text('Normalize loudness'),
-                        subtitle: const Text('Raise the peak to full level without clipping'),
+                        subtitle: const Text(
+                          'Raise the peak to full level without clipping',
+                        ),
                         value: _normalize,
                         onChanged: (v) => setState(() => _normalize = v),
                       ),
@@ -456,13 +511,26 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
           ? null
           : SafeArea(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(HangoutSpacing.md, HangoutSpacing.xs, HangoutSpacing.md, HangoutSpacing.sm),
+                padding: const EdgeInsets.fromLTRB(
+                  HangoutSpacing.md,
+                  HangoutSpacing.xs,
+                  HangoutSpacing.md,
+                  HangoutSpacing.sm,
+                ),
                 child: FilledButton.icon(
                   key: const Key('studio_export'),
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(54),
+                  ),
                   onPressed: _export,
-                  icon: Icon(tool == StudioTool.split ? Icons.call_split_rounded : Icons.ios_share_rounded),
-                  label: Text(tool == StudioTool.split ? 'Split into 2 files' : 'Export'),
+                  icon: Icon(
+                    tool == StudioTool.split
+                        ? Icons.call_split_rounded
+                        : Icons.ios_share_rounded,
+                  ),
+                  label: Text(
+                    tool == StudioTool.split ? 'Split into 2 files' : 'Export',
+                  ),
                 ),
               ),
             ),
@@ -471,7 +539,11 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
 }
 
 class _ErrorBox extends StatelessWidget {
-  const _ErrorBox({required this.message, required this.onRetry, required this.onChange});
+  const _ErrorBox({
+    required this.message,
+    required this.onRetry,
+    required this.onChange,
+  });
   final String message;
   final VoidCallback onRetry;
   final VoidCallback onChange;
@@ -493,7 +565,10 @@ class _ErrorBox extends StatelessWidget {
           Row(
             children: [
               TextButton(onPressed: onRetry, child: const Text('Try again')),
-              TextButton(onPressed: onChange, child: const Text('Pick another file')),
+              TextButton(
+                onPressed: onChange,
+                child: const Text('Pick another file'),
+              ),
             ],
           ),
         ],
@@ -503,7 +578,11 @@ class _ErrorBox extends StatelessWidget {
 }
 
 class _TimeRow extends StatelessWidget {
-  const _TimeRow({required this.label, required this.value, required this.onNudge});
+  const _TimeRow({
+    required this.label,
+    required this.value,
+    required this.onNudge,
+  });
   final String label;
   final Duration value;
   final void Function(int ms) onNudge;
@@ -524,7 +603,9 @@ class _TimeRow extends StatelessWidget {
           child: Text(
             formatClock(value, tenths: true),
             textAlign: TextAlign.center,
-            style: t.titleMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+            style: t.titleMedium?.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ),
         IconButton(
@@ -546,7 +627,12 @@ class _Panel extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Container(
-      padding: const EdgeInsets.fromLTRB(HangoutSpacing.md, HangoutSpacing.sm, HangoutSpacing.md, HangoutSpacing.xs),
+      padding: const EdgeInsets.fromLTRB(
+        HangoutSpacing.md,
+        HangoutSpacing.sm,
+        HangoutSpacing.md,
+        HangoutSpacing.xs,
+      ),
       decoration: BoxDecoration(
         color: c.bgElevated,
         borderRadius: BorderRadius.circular(HangoutRadii.lg),

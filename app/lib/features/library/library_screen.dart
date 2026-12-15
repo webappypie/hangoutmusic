@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/ads/ads_service.dart';
+import '../ads/ad_slots.dart';
+
 import '../../core/models/music_models.dart';
 import '../../core/state/hangout_providers.dart';
 import '../../design_system/components/hangout_artwork.dart';
@@ -320,10 +323,25 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         }
 
         // Songs list
+        final ads = ref.watch(adsAllowedProvider);
+        const interleave = NativeAdInterleave(firstAfter: 6, every: 15);
         return ListView.builder(
           padding: const EdgeInsets.symmetric(horizontal: HangoutSpacing.xs),
-          itemCount: tracks.length,
-          itemBuilder: (_, idx) {
+          itemCount: interleave.itemCount(tracks.length, enabled: ads),
+          itemBuilder: (_, i) {
+            final slot = interleave.resolve(i, tracks.length, enabled: ads);
+            if (slot.isAd) {
+              return const NativeAdSlot(
+                placementKey: AdPlacements.libraryListNative,
+                padding: EdgeInsets.fromLTRB(
+                  HangoutSpacing.xs,
+                  HangoutSpacing.xs,
+                  HangoutSpacing.xs,
+                  HangoutSpacing.xs,
+                ),
+              );
+            }
+            final idx = slot.row;
             final track = tracks[idx];
             return HangoutTrackTile(
               title: track.title,

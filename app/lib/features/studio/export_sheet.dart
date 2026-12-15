@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/ads/ads_service.dart';
+
 import 'package:go_router/go_router.dart';
 
 import '../../core/state/hangout_providers.dart';
@@ -8,10 +11,7 @@ import '../../core/studio/studio_providers.dart';
 import '../../design_system/tokens.dart';
 
 /// Export options → progress → result actions (play, save, save as, share).
-Future<void> showExportSheet(
-  BuildContext context,
-  RenderRequest request,
-) {
+Future<void> showExportSheet(BuildContext context, RenderRequest request) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -62,7 +62,9 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
     try {
       final out = await bridge.render(
         widget.request.copyWith(
-          name: _name.text.trim().isEmpty ? widget.request.name : _name.text.trim(),
+          name: _name.text.trim().isEmpty
+              ? widget.request.name
+              : _name.text.trim(),
           format: _format,
           bitrateKbps: _kbps,
         ),
@@ -90,12 +92,19 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
     }
   }
 
-  Future<void> _run(Future<String?> Function() action) async {
+  Future<void> _run(
+    Future<String?> Function() action, {
+    bool saved = false,
+  }) async {
     setState(() => _busy = true);
     // Shown inside the sheet: a snackbar would sit behind it.
     try {
       final msg = await action();
       if (msg != null && mounted) setState(() => _status = msg);
+      // Interstitial only after the file is actually saved, never mid-export.
+      if (saved && msg != null && mounted) {
+        await maybeShowSaveInterstitial(context, ref);
+      }
     } on StudioException catch (e) {
       if (mounted) setState(() => _status = e.message);
     } finally {
@@ -168,7 +177,11 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
                     Text(f.label),
                     if (f == StudioFormat.wav && !premium) ...[
                       const SizedBox(width: 4),
-                      Icon(Icons.workspace_premium_rounded, size: 16, color: c.accentPrimary),
+                      Icon(
+                        Icons.workspace_premium_rounded,
+                        size: 16,
+                        color: c.accentPrimary,
+                      ),
                     ],
                   ],
                 ),
@@ -195,7 +208,11 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
                       Text('$k kbps'),
                       if (k == 256 && !premium) ...[
                         const SizedBox(width: 4),
-                        Icon(Icons.workspace_premium_rounded, size: 16, color: c.accentPrimary),
+                        Icon(
+                          Icons.workspace_premium_rounded,
+                          size: 16,
+                          color: c.accentPrimary,
+                        ),
                       ],
                     ],
                   ),
@@ -218,7 +235,9 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
           children: [
             Expanded(
               child: OutlinedButton(
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(50),
+                ),
                 onPressed: () => Navigator.of(context).pop(),
                 child: const Text('Cancel'),
               ),
@@ -228,7 +247,9 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
               flex: 2,
               child: FilledButton.icon(
                 key: const Key('studio_export_confirm'),
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(50),
+                ),
                 onPressed: _export,
                 icon: const Icon(Icons.file_download_done_rounded),
                 label: const Text('Export'),
@@ -293,8 +314,11 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
           contentPadding: EdgeInsets.zero,
           leading: IconButton.filled(
             tooltip: previewing ? 'Stop' : 'Play',
-            onPressed: () => ref.read(studioPreviewProvider.notifier).toggle(r.path),
-            icon: Icon(previewing ? Icons.stop_rounded : Icons.play_arrow_rounded),
+            onPressed: () =>
+                ref.read(studioPreviewProvider.notifier).toggle(r.path),
+            icon: Icon(
+              previewing ? Icons.stop_rounded : Icons.play_arrow_rounded,
+            ),
           ),
           title: Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text(
@@ -304,7 +328,10 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
         if (_status != null)
           Container(
             margin: const EdgeInsets.only(bottom: HangoutSpacing.xs),
-            padding: const EdgeInsets.symmetric(horizontal: HangoutSpacing.sm, vertical: 10),
+            padding: const EdgeInsets.symmetric(
+              horizontal: HangoutSpacing.sm,
+              vertical: 10,
+            ),
             decoration: BoxDecoration(
               color: c.success.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(HangoutRadii.sm),
@@ -322,7 +349,10 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
           onPressed: _busy
               ? null
-              : () => _run(() async => 'Saved to ${await bridge.saveToMusic(r)}'),
+              : () => _run(
+                  () async => 'Saved to ${await bridge.saveToMusic(r)}',
+                  saved: true,
+                ),
           icon: const Icon(Icons.library_music_rounded),
           label: const Text('Save to Music'),
         ),
@@ -331,10 +361,17 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
           children: [
             Expanded(
               child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
                 onPressed: _busy
                     ? null
-                    : () => _run(() async => await bridge.saveAs(r) ? 'Saved to the folder you chose' : null),
+                    : () => _run(
+                        () async => await bridge.saveAs(r)
+                            ? 'Saved to the folder you chose'
+                            : null,
+                        saved: true,
+                      ),
                 icon: const Icon(Icons.save_alt_rounded),
                 label: const Text('Save as…'),
               ),
@@ -342,7 +379,9 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
             const SizedBox(width: HangoutSpacing.xs),
             Expanded(
               child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
                 onPressed: _busy
                     ? null
                     : () => _run(() async {

@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/ads/ads_service.dart';
+import '../ads/ad_slots.dart';
+
 import '../../core/radio/radio_models.dart';
 import '../../core/state/radio_providers.dart';
 import '../../design_system/components/hangout_widgets.dart';
@@ -294,16 +297,24 @@ class _ResultsSliver extends ConsumerWidget {
             ),
           );
         }
+        final ads = ref.watch(adsAllowedProvider);
+        const interleave = NativeAdInterleave();
         return SliverList.builder(
           itemCount:
-              r.data.length +
+              interleave.itemCount(r.data.length, enabled: ads) +
               (r.freshness == RadioDataFreshness.staleOffline ? 1 : 0),
           itemBuilder: (_, i) {
             if (r.freshness == RadioDataFreshness.staleOffline) {
               if (i == 0) return const _OfflineBanner();
               i -= 1;
             }
-            final ranked = r.data[i];
+            final slot = interleave.resolve(i, r.data.length, enabled: ads);
+            if (slot.isAd) {
+              return const NativeAdSlot(
+                placementKey: AdPlacements.radioListNative,
+              );
+            }
+            final ranked = r.data[slot.row];
             return StationTile(
               station: ranked.station,
               reason: ranked.reasons.firstOrNull,
@@ -349,39 +360,56 @@ class _LocalSliver extends ConsumerWidget {
           onAction: () => ref.invalidate(localStationsProvider),
         ),
       ),
-      data: (l) => SliverList.builder(
-        itemCount: l.stations.length + 1,
-        itemBuilder: (context, i) {
-          if (i == 0) {
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(
-                HangoutSpacing.md,
-                HangoutSpacing.xs,
-                HangoutSpacing.md,
-                HangoutSpacing.xs,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l.title, style: Theme.of(context).textTheme.titleMedium),
-                  if (l.regionHadTooFew)
+      data: (l) {
+        final ads = ref.watch(adsAllowedProvider);
+        const interleave = NativeAdInterleave();
+        return SliverList.builder(
+          itemCount: interleave.itemCount(l.stations.length, enabled: ads) + 1,
+          itemBuilder: (context, i) {
+            if (i == 0) {
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  HangoutSpacing.md,
+                  HangoutSpacing.xs,
+                  HangoutSpacing.md,
+                  HangoutSpacing.xs,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      'Few stations list ${loc.region}, so this covers the whole country.',
-                      style: Theme.of(context).textTheme.bodySmall,
+                      l.title,
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
-                  if (l.freshness == RadioDataFreshness.staleOffline)
-                    const _OfflineBanner(),
-                ],
-              ),
+                    if (l.regionHadTooFew)
+                      Text(
+                        'Few stations list ${loc.region}, so this covers the whole country.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    if (l.freshness == RadioDataFreshness.staleOffline)
+                      const _OfflineBanner(),
+                  ],
+                ),
+              );
+            }
+            final slot = interleave.resolve(
+              i - 1,
+              l.stations.length,
+              enabled: ads,
             );
-          }
-          final ranked = l.stations[i - 1];
-          return StationTile(
-            station: ranked.station,
-            reason: ranked.reasons.firstOrNull,
-          );
-        },
-      ),
+            if (slot.isAd) {
+              return const NativeAdSlot(
+                placementKey: AdPlacements.radioListNative,
+              );
+            }
+            final ranked = l.stations[slot.row];
+            return StationTile(
+              station: ranked.station,
+              reason: ranked.reasons.firstOrNull,
+            );
+          },
+        );
+      },
     );
   }
 }

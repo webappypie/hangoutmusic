@@ -35,10 +35,16 @@ class PremiumHomeBanner extends ConsumerWidget {
     final t = Theme.of(context).textTheme;
     final price = ref.watch(premiumPriceProvider).asData?.value;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(HangoutSpacing.md, HangoutSpacing.xl, HangoutSpacing.md, 0),
+      padding: const EdgeInsets.fromLTRB(
+        HangoutSpacing.md,
+        HangoutSpacing.xl,
+        HangoutSpacing.md,
+        0,
+      ),
       child: Semantics(
         button: true,
-        label: 'Hangout Premium, lifetime unlock${price == null ? '' : ', $price'}. One-time purchase.',
+        label:
+            'Hangout Premium, lifetime unlock${price == null ? '' : ', $price'}. One-time purchase.',
         excludeSemantics: true,
         child: Material(
           key: const Key('home_premium_banner'),
@@ -49,7 +55,12 @@ class PremiumHomeBanner extends ConsumerWidget {
             child: InkWell(
               onTap: () => context.push('/premium'),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(HangoutSpacing.md, 12, HangoutSpacing.sm, 12),
+                padding: const EdgeInsets.fromLTRB(
+                  HangoutSpacing.md,
+                  12,
+                  HangoutSpacing.sm,
+                  12,
+                ),
                 child: Row(
                   children: [
                     Container(
@@ -59,7 +70,10 @@ class PremiumHomeBanner extends ConsumerWidget {
                         color: Colors.white.withValues(alpha: 0.18),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.workspace_premium_rounded, color: Colors.white),
+                      child: const Icon(
+                        Icons.workspace_premium_rounded,
+                        color: Colors.white,
+                      ),
                     ),
                     const SizedBox(width: HangoutSpacing.sm),
                     Expanded(
@@ -68,26 +82,37 @@ class PremiumHomeBanner extends ConsumerWidget {
                         children: [
                           Text(
                             'Lifetime Premium',
-                            style: t.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                            style: t.titleMedium?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                           Text(
                             'Pay once, keep it forever${price == null ? '' : ' · $price'}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.88)),
+                            style: t.bodySmall?.copyWith(
+                              color: Colors.white.withValues(alpha: 0.88),
+                            ),
                           ),
                         ],
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(HangoutRadii.pill),
                       ),
                       child: Text(
                         'Unlock',
-                        style: t.labelLarge?.copyWith(color: c.accentPrimary, fontWeight: FontWeight.w800),
+                        style: t.labelLarge?.copyWith(
+                          color: c.accentPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ],
@@ -127,22 +152,41 @@ class PremiumSettingsCard extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.workspace_premium_rounded, color: white, size: 28),
+                    const Icon(
+                      Icons.workspace_premium_rounded,
+                      color: white,
+                      size: 28,
+                    ),
                     const SizedBox(width: HangoutSpacing.xs),
                     Expanded(
                       child: Text(
                         premium ? 'Premium is active' : 'Hangout Premium',
-                        style: t.titleLarge?.copyWith(color: white, fontWeight: FontWeight.w800),
+                        style: t.titleLarge?.copyWith(
+                          color: white,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                     if (!premium)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(HangoutRadii.pill),
+                          borderRadius: BorderRadius.circular(
+                            HangoutRadii.pill,
+                          ),
                         ),
-                        child: Text('LIFETIME', style: t.labelSmall?.copyWith(color: white, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                        child: Text(
+                          'LIFETIME',
+                          style: t.labelSmall?.copyWith(
+                            color: white,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1,
+                          ),
+                        ),
                       ),
                   ],
                 ),
@@ -152,9 +196,18 @@ class PremiumSettingsCard extends ConsumerWidget {
                     padding: const EdgeInsets.only(bottom: 6),
                     child: Row(
                       children: [
-                        Icon(icon, size: 18, color: white.withValues(alpha: 0.9)),
+                        Icon(
+                          icon,
+                          size: 18,
+                          color: white.withValues(alpha: 0.9),
+                        ),
                         const SizedBox(width: HangoutSpacing.xs),
-                        Expanded(child: Text(text, style: t.bodyMedium?.copyWith(color: white))),
+                        Expanded(
+                          child: Text(
+                            text,
+                            style: t.bodyMedium?.copyWith(color: white),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -163,7 +216,9 @@ class PremiumSettingsCard extends ConsumerWidget {
                   premium
                       ? 'Thank you for supporting Hangout.'
                       : 'One-time purchase${price == null ? '' : ' · $price'}. No subscription. Radio and your music stay free.',
-                  style: t.bodySmall?.copyWith(color: white.withValues(alpha: 0.85)),
+                  style: t.bodySmall?.copyWith(
+                    color: white.withValues(alpha: 0.85),
+                  ),
                 ),
                 if (!premium) ...[
                   const SizedBox(height: HangoutSpacing.sm),
@@ -174,7 +229,10 @@ class PremiumSettingsCard extends ConsumerWidget {
                       minimumSize: const Size.fromHeight(46),
                     ),
                     onPressed: () => context.push('/premium'),
-                    child: const Text('See Lifetime Premium', style: TextStyle(fontWeight: FontWeight.w800)),
+                    child: const Text(
+                      'See Lifetime Premium',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
                   ),
                 ],
               ],

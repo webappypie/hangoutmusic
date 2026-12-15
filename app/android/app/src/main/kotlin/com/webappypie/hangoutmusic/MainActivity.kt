@@ -106,6 +106,43 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 }
+                // "Rate app": the Play Store app first, then the Play web page in a browser.
+                "openStoreListing" -> {
+                    val market = Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse("market://details?id=$packageName"),
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    val web = Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse("https://play.google.com/store/apps/details?id=$packageName"),
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    val opened = try {
+                        startActivity(Intent(market).setPackage("com.android.vending"))
+                        true
+                    } catch (_: android.content.ActivityNotFoundException) {
+                        try {
+                            startActivity(market)
+                            true
+                        } catch (_: android.content.ActivityNotFoundException) {
+                            try {
+                                startActivity(web)
+                                true
+                            } catch (_: android.content.ActivityNotFoundException) {
+                                false
+                            }
+                        }
+                    }
+                    result.success(opened)
+                }
+                "appVersion" -> {
+                    val info = packageManager.getPackageInfo(packageName, 0)
+                    result.success(
+                        mapOf(
+                            "versionName" to (info.versionName ?: ""),
+                            "versionCode" to info.longVersionCode,
+                        ),
+                    )
+                }
                 else -> result.notImplemented()
             }
         }

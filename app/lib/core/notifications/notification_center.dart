@@ -172,10 +172,10 @@ class NotificationCenterNotifier extends Notifier<NotificationCenterState> {
   }
 
   void clearAll() {
-    _store.setJson(_deletedKey, {
-      ..._deleted,
-      ...state.items.map((n) => n.id),
-    }.toList());
+    _store.setJson(
+      _deletedKey,
+      {..._deleted, ...state.items.map((n) => n.id)}.toList(),
+    );
     _save([]);
   }
 }

@@ -4,6 +4,7 @@ samples or third-party audio). 104 BPM, A minor, Am–F–C–G.
 Run from the repo root:  python tools/branding/reel_music.py
 """
 from pathlib import Path
+import sys
 import wave
 
 import numpy as np
@@ -11,7 +12,8 @@ import numpy as np
 SR = 44100
 BPM = 104
 BEAT = 60 / BPM
-DUR = 26.0
+# Optional: reel_music.py <seconds> <out.wav> (defaults: the 26 s reel).
+DUR = float(sys.argv[1]) if len(sys.argv) > 1 else 26.0
 N = int(SR * DUR)
 ROOT = Path(__file__).resolve().parents[2]
 t_all = np.arange(N) / SR
@@ -87,7 +89,7 @@ def build():
     bars = int(DUR / (4 * BEAT)) + 1
     prog = [(57, [57, 60, 64]), (53, [53, 57, 60]), (48, [48, 52, 55]), (55, [55, 59, 62])]
     intro_end = 2.4  # brand intro: pad + riser only
-    outro = 22.0     # end card: drums drop to a soft groove
+    outro = DUR - 4.0  # end card: drums drop to a soft groove
 
     for b in range(bars):
         root, chord = prog[b % 4]
@@ -129,7 +131,7 @@ def build():
                 add(R, ts, pl, g * (0.7 if s16 % 2 == 0 else 1.2))
 
     # Riser into the first drop and a reverse swell before the end card.
-    for start, length in ((0.6, 1.8), (20.6, 1.4)):
+    for start, length in ((0.6, 1.8), (DUR - 5.4, 1.4)):
         n = int(length * SR)
         tt = np.arange(n) / SR
         rng = np.random.default_rng(11)
@@ -148,7 +150,7 @@ def build():
     mix = np.stack([L, R], axis=1)
     mix = np.tanh(mix * 1.3)
     mix /= np.max(np.abs(mix)) / 0.89
-    out = ROOT / "store_assets/reels/hangout_reel_music.wav"
+    out = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "store_assets/reels/hangout_reel_music.wav"
     out.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(out), "wb") as w:
         w.setnchannels(2)

@@ -32,7 +32,7 @@ class RadioBrowserClient {
        _random = random ?? Random();
 
   static const defaultUserAgent =
-      'Hangout/1.1.0 (Android; +https://webappypie.com/hangout)';
+      'Hangout/4.0.1 (Android; +https://webappypie.com/apps-products/hangoutmusic)';
   static const discoveryHost = 'all.api.radio-browser.info';
   static const _failureThreshold = 2;
   static const _circuitOpen = Duration(minutes: 2);

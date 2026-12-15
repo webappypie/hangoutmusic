@@ -161,7 +161,10 @@ class _WaveformPainter extends CustomPainter {
       final cx = i * (barW + gap) + barW / 2;
       final p = peaks.isEmpty
           ? 0.0
-          : peaks[(i / count * peaks.length).floor().clamp(0, peaks.length - 1)];
+          : peaks[(i / count * peaks.length).floor().clamp(
+              0,
+              peaks.length - 1,
+            )];
       final h = math.max(2.0, (p / maxPeak) * (size.height * 0.42));
       final inside = cx >= startX && cx <= endX;
       final active = switch (meaning) {
@@ -184,7 +187,10 @@ class _WaveformPainter extends CustomPainter {
         Paint()..color = remove.withValues(alpha: 0.14),
       );
     } else if (meaning == RangeMeaning.keep) {
-      canvas.drawRect(Rect.fromLTRB(0, 0, startX, size.height), Paint()..color = shade);
+      canvas.drawRect(
+        Rect.fromLTRB(0, 0, startX, size.height),
+        Paint()..color = shade,
+      );
       canvas.drawRect(
         Rect.fromLTRB(endX, 0, size.width, size.height),
         Paint()..color = shade,

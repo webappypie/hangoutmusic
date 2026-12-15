@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-15 — Unreleased: LevelPlay ads, WAPCentral kit, new Home top
+- **Ads (free tier only):** Unity LevelPlay via `wap_ads_sdk` + `wap_ads_levelplay` (Unity Ads + Meta adapters). App Key, Ad Unit IDs, formats, caps and kill switches come from WAPCentral `/ads/config`; nothing hard-coded. Placements: one inline adaptive banner on Home (`home_banner`, between content sections, away from player controls), native ads in Radio search/local lists and the Library songs list (first after 4–6 rows, then every 12–15, max 3), interstitial after a successful Audio Studio "Save to Music"/"Save as" (`studio_save_interstitial`), skipped while music/radio plays. Premium and the WAPCentral `ads` kill switch hide all ads. There was no AdMob SDK in the app to remove.
+- **WAPCentral kit (2026-12-15):** runtime config client (`wap_core_sdk`): bundled key-less `assets/wapcentral.json`, disk cache, RS256 verification, ETag/backoff refresh, kill switches for ads/promotion, and `bundle.serviceStatus` maintenance dialog. Google Analytics for Firebase (`firebase_analytics`) with screen views and a Settings → Privacy opt-out.
+- **Promotions:** campaigns now render their WAPCentral-designed animated/video banner (`WapRichPromo`), falling back to the compact card; placed right under the Home top section.
+- **Home top redesign:** mode-tinted "stage" card (gradient, broadcast rings, mode watermark), large mode title, white primary CTA, top-pick row; now-playing stage with large artwork, equalizer bars (motion off under reduced motion) and a 60 dp play/pause.
+- Privacy policy updated for ads and analytics (`docs/legal/privacy-policy.html`, effective 15 Dec 2026). `WAPCentral_Integration_Kit/` is git-ignored (contains the X-App-Key).
+- Device QA aid: `--dart-define=HANGOUT_ADS_LOG=true` logs ad events to logcat.
+- 96 Flutter tests (new: `test/ads_runtime_test.dart`); Home goldens regenerated.
+
+## 2026-12-02 — 4.0.1 (41): production release
+- Version 4.0.1 / build 41 (`pubspec.yaml`, WAPCentral `appVersion`, radio-browser User-Agent).
+- Production release signing via git-ignored `android/key.properties` that points at the existing keystore and its credentials file; no secrets in the repo. Release falls back to debug signing with a loud warning only when that file is absent.
+- Settings: new **Support** group (Help & Contact, Rate App with Play Store app → Play web fallback, More Apps) and **Privacy Policy** / **Terms of Use** links in About; snackbar with "Copy link" if no browser can open. Removed "What leaves your phone" and **Credits**; open-source licences remain reachable from the version row. Version label now read from the installed package.
+- Privacy Policy and Terms of Use written from the actual implementation (`docs/legal/`); Play Console submission sheet (`store_assets/PLAY_CONSOLE_4.0.1.md`).
+- Landscape YouTube demo composer (`tools/branding/demo_video.py`); `reel_music.py` accepts a duration and output path.
+
 ## 2026-12-02 — Branding & store assets
 - New adaptive launcher icon (incl. themed/monochrome) and animated brand splash with seamless Android 12+ hand-off.
 - 8 Play Store screenshots, 1024×500 feature graphic and a 26 s Reels promo with an original soundtrack, all built from real device captures (`store_assets/`, scripts in `tools/branding/`).

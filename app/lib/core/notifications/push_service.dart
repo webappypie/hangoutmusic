@@ -28,7 +28,7 @@ class PushService {
     if (_started) return;
     _started = true;
     try {
-      await Firebase.initializeApp();
+      if (Firebase.apps.isEmpty) await Firebase.initializeApp();
       _available = true;
     } catch (e) {
       debugPrint('Push unavailable: Firebase did not start');

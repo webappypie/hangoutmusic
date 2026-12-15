@@ -33,10 +33,13 @@ class _AnimatedSplashState extends State<AnimatedSplash>
   @override
   void initState() {
     super.initState();
-    _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2300))
-      ..addStatusListener((s) {
-        if (s == AnimationStatus.completed) _finish();
-      });
+    _c =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 2300),
+        )..addStatusListener((s) {
+          if (s == AnimationStatus.completed) _finish();
+        });
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final reduce = MediaQuery.of(context).disableAnimations;
@@ -60,8 +63,12 @@ class _AnimatedSplashState extends State<AnimatedSplash>
     super.dispose();
   }
 
-  double _seg(double t, double a, double b, [Curve curve = Curves.easeOutCubic]) =>
-      curve.transform(((t - a) / (b - a)).clamp(0.0, 1.0));
+  double _seg(
+    double t,
+    double a,
+    double b, [
+    Curve curve = Curves.easeOutCubic,
+  ]) => curve.transform(((t - a) / (b - a)).clamp(0.0, 1.0));
 
   @override
   Widget build(BuildContext context) {
@@ -117,7 +124,8 @@ class _AnimatedSplashState extends State<AnimatedSplash>
                               scale: 0.62,
                               bars: t,
                               ripple: _seg(t, 0.12, 0.95, Curves.linear),
-                              pop: _seg(t, 0.0, 0.3, Curves.easeOutBack) -
+                              pop:
+                                  _seg(t, 0.0, 0.3, Curves.easeOutBack) -
                                   _seg(t, 0.0, 0.3),
                             ),
                           ),
@@ -126,7 +134,11 @@ class _AnimatedSplashState extends State<AnimatedSplash>
                       Positioned(
                         left: 24,
                         right: 24,
-                        top: size.height / 2 + 144 - size.height * 0.07 * lift - 18,
+                        top:
+                            size.height / 2 +
+                            144 -
+                            size.height * 0.07 * lift -
+                            18,
                         child: Column(
                           children: [
                             Opacity(
@@ -198,19 +210,33 @@ class _GlowPainter extends CustomPainter {
         r,
         Paint()
           ..shader = RadialGradient(
-            colors: [color.withValues(alpha: a * progress), color.withValues(alpha: 0)],
+            colors: [
+              color.withValues(alpha: a * progress),
+              color.withValues(alpha: 0),
+            ],
           ).createShader(Rect.fromCircle(center: o, radius: r)),
       );
     }
 
     final w = size.width;
-    blob(c + Offset(-w * 0.18 + w * 0.06 * drift, -w * 0.30), w * 0.85, _violet, 0.55);
-    blob(c + Offset(w * 0.30 - w * 0.05 * drift, w * 0.35), w * 0.75, _coral, 0.30);
+    blob(
+      c + Offset(-w * 0.18 + w * 0.06 * drift, -w * 0.30),
+      w * 0.85,
+      _violet,
+      0.55,
+    );
+    blob(
+      c + Offset(w * 0.30 - w * 0.05 * drift, w * 0.35),
+      w * 0.75,
+      _coral,
+      0.30,
+    );
     blob(c + Offset(0, -w * 0.05), w * 0.45, _orchid, 0.25);
   }
 
   @override
-  bool shouldRepaint(_GlowPainter old) => old.progress != progress || old.drift != drift;
+  bool shouldRepaint(_GlowPainter old) =>
+      old.progress != progress || old.drift != drift;
 }
 
 /// Draws the Hangout mark (pin + equalizer bars + radio waves) with the same
@@ -268,11 +294,17 @@ class HangoutMarkPainter extends CustomPainter {
     final bw = unit * 0.22;
     final gap = unit * 0.14;
     final x0 = cx - (3 * bw + 2 * gap) / 2;
-    final live = (bars * 3).clamp(0.0, 1.0) * (1 - ((bars - 0.75) * 4).clamp(0.0, 1.0));
+    final live =
+        (bars * 3).clamp(0.0, 1.0) * (1 - ((bars - 0.75) * 4).clamp(0.0, 1.0));
     for (var i = 0; i < 3; i++) {
       final wobble = math.sin(bars * math.pi * 9 + i * 1.9) * 0.28 * live;
       final h = unit * 1.05 * (base[i] + wobble).clamp(0.25, 1.05);
-      final rect = Rect.fromLTWH(x0 + i * (bw + gap), cy + unit * 0.05 - h / 2, bw, h);
+      final rect = Rect.fromLTWH(
+        x0 + i * (bw + gap),
+        cy + unit * 0.05 - h / 2,
+        bw,
+        h,
+      );
       canvas.drawRRect(
         RRect.fromRectAndRadius(rect, Radius.circular(bw / 2)),
         Paint()
@@ -288,7 +320,9 @@ class HangoutMarkPainter extends CustomPainter {
     final wc = Offset(cx + unit * 0.62, cy - unit * 0.48);
     final width = unit * 0.17;
     for (final (r, a) in [(0.72, 1.0), (1.08, 0.67)]) {
-      final pulse = ripple > 0 ? (0.75 + 0.25 * math.sin(ripple * math.pi * 6 - r * 4)) : 1.0;
+      final pulse = ripple > 0
+          ? (0.75 + 0.25 * math.sin(ripple * math.pi * 6 - r * 4))
+          : 1.0;
       final rad = unit * r - width / 2;
       canvas.drawArc(
         Rect.fromCircle(center: wc, radius: rad),
@@ -311,9 +345,13 @@ class HangoutMarkPainter extends CustomPainter {
     final a = math.asin(r / d);
     final a0 = math.pi - (math.pi / 2 - a);
     final a1 = 2 * math.pi + (math.pi / 2 - a);
-    final path = Path()
-      ..moveTo(cx + r * math.cos(a0), cy + r * math.sin(a0));
-    path.arcTo(Rect.fromCircle(center: Offset(cx, cy), radius: r), a0, a1 - a0, false);
+    final path = Path()..moveTo(cx + r * math.cos(a0), cy + r * math.sin(a0));
+    path.arcTo(
+      Rect.fromCircle(center: Offset(cx, cy), radius: r),
+      a0,
+      a1 - a0,
+      false,
+    );
     path.lineTo(cx, tip);
     path.close();
     return path;
@@ -321,5 +359,8 @@ class HangoutMarkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(HangoutMarkPainter old) =>
-      old.bars != bars || old.ripple != ripple || old.pop != pop || old.scale != scale;
+      old.bars != bars ||
+      old.ripple != ripple ||
+      old.pop != pop ||
+      old.scale != scale;
 }

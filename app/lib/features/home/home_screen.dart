@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/ads/ads_service.dart';
 import '../../core/context/listening_modes.dart';
-import '../../core/location/location_context.dart';
 import '../../core/models/music_models.dart';
-import '../../core/notifications/notification_center.dart';
 import '../../core/radio/radio_models.dart';
 import '../../core/radio/station_ranking.dart';
 import '../../core/state/hangout_providers.dart';
@@ -14,6 +13,8 @@ import '../../design_system/components/hangout_artwork.dart';
 import '../../design_system/tokens.dart';
 import '../premium/premium_banners.dart';
 import '../promotions/promotion_card.dart';
+import '../ads/ad_slots.dart';
+import 'home_stage.dart';
 import '../radio/location_sheet.dart';
 import '../radio/station_widgets.dart';
 
@@ -48,9 +49,9 @@ class HomeScreen extends ConsumerWidget {
           },
           child: CustomScrollView(
             slivers: [
-              SliverToBoxAdapter(child: _Header(now: now)),
               SliverToBoxAdapter(
-                child: _ContextHero(
+                child: HomeStage(
+                  now: now,
                   mode: activeMode,
                   suggestion: selected == null ? suggestion : null,
                 ),
@@ -58,11 +59,26 @@ class HomeScreen extends ConsumerWidget {
               SliverToBoxAdapter(
                 child: _ModeRow(active: activeMode, suggested: suggestion.mode),
               ),
+              // House promotion (WAPCentral) right under the top section.
+              const SliverToBoxAdapter(
+                child: PromotionSection(
+                  padding: EdgeInsets.fromLTRB(
+                    HangoutSpacing.md,
+                    HangoutSpacing.xs,
+                    HangoutSpacing.md,
+                    0,
+                  ),
+                ),
+              ),
               SliverToBoxAdapter(child: _ModeStationsSection(mode: activeMode)),
               const SliverToBoxAdapter(child: _LocalRadioSection()),
+              // One inline banner, between content sections: never near the
+              // mini player or playback controls.
+              const SliverToBoxAdapter(
+                child: BannerAdSlot(placementKey: AdPlacements.homeBanner),
+              ),
               const SliverToBoxAdapter(child: _RecentStationsSection()),
               const SliverToBoxAdapter(child: _YourMusicSection()),
-              const SliverToBoxAdapter(child: PromotionSection()),
               const SliverToBoxAdapter(child: _WorldSection()),
               const SliverToBoxAdapter(child: PremiumHomeBanner()),
               const SliverToBoxAdapter(child: _Attribution()),
@@ -72,419 +88,6 @@ class HomeScreen extends ConsumerWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-
-class _Header extends ConsumerWidget {
-  const _Header({required this.now});
-  final DateTime now;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.colors;
-    final t = Theme.of(context).textTheme;
-    final loc = ref.watch(locationProvider);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        HangoutSpacing.md,
-        HangoutSpacing.sm,
-        HangoutSpacing.xs,
-        HangoutSpacing.xs,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(greetingFor(now), style: t.headlineMedium),
-                const SizedBox(height: 6),
-                _LocationChip(loc: loc),
-              ],
-            ),
-          ),
-          const _BellButton(),
-          IconButton(
-            key: const Key('home_settings'),
-            onPressed: () => context.push('/settings'),
-            tooltip: 'Settings',
-            icon: Icon(Icons.settings_outlined, color: c.textSecondary),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BellButton extends ConsumerWidget {
-  const _BellButton();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.colors;
-    final unread = ref.watch(unreadNotificationCountProvider);
-    return IconButton(
-      key: const Key('home_notifications'),
-      onPressed: () => context.push('/notifications'),
-      tooltip: unread == 0 ? 'Notifications' : 'Notifications, $unread unread',
-      icon: Badge(
-        isLabelVisible: unread > 0,
-        backgroundColor: c.accentSecondary,
-        textColor: c.onAccent,
-        label: Text(unread > 9 ? '9+' : '$unread'),
-        child: Icon(
-          unread > 0 ? Icons.notifications_rounded : Icons.notifications_none_rounded,
-          color: c.textSecondary,
-        ),
-      ),
-    );
-  }
-}
-
-class _LocationChip extends StatelessWidget {
-  const _LocationChip({required this.loc});
-  final LocationContext loc;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final t = Theme.of(context).textTheme;
-    final approx = loc.source == LocationSource.phoneRegion;
-    return Semantics(
-      button: true,
-      label: 'Listening area: ${loc.shortLabel}, ${loc.source.label}. Change',
-      excludeSemantics: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(HangoutRadii.pill),
-        onTap: () => showLocationSheet(context),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 36),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: c.bgSurface,
-              borderRadius: BorderRadius.circular(HangoutRadii.pill),
-              border: Border.all(color: c.borderSubtle),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  loc.hasCountry
-                      ? Icons.place_rounded
-                      : Icons.add_location_alt_rounded,
-                  size: 16,
-                  color: c.accentPrimary,
-                ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    loc.hasCountry
-                        ? loc.shortLabel
-                        : 'Set your area for local radio',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.bodyMedium?.copyWith(
-                      color: c.textPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                if (approx) ...[
-                  const SizedBox(width: 6),
-                  Text(
-                    '· phone region',
-                    style: t.bodySmall?.copyWith(color: c.textMuted),
-                  ),
-                ],
-                const SizedBox(width: 4),
-                Icon(Icons.expand_more_rounded, size: 18, color: c.textMuted),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-
-class _ContextHero extends ConsumerWidget {
-  const _ContextHero({required this.mode, required this.suggestion});
-  final ListeningMode mode;
-  final ModeSuggestion? suggestion;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final player = ref.watch(playerProvider);
-    if (player.hasMedia) return _NowPlayingHero(player: player);
-    return _SuggestionHero(mode: mode, suggestion: suggestion);
-  }
-}
-
-class _HeroShell extends StatelessWidget {
-  const _HeroShell({required this.child, this.onTap, this.semanticsLabel});
-  final Widget child;
-  final VoidCallback? onTap;
-  final String? semanticsLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        HangoutSpacing.md,
-        HangoutSpacing.sm,
-        HangoutSpacing.md,
-        HangoutSpacing.xs,
-      ),
-      child: Semantics(
-        container: true,
-        label: semanticsLabel,
-        child: Material(
-          borderRadius: BorderRadius.circular(HangoutRadii.lg + 4),
-          clipBehavior: Clip.antiAlias,
-          color: c.bgElevated,
-          child: InkWell(
-            onTap: onTap,
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(HangoutRadii.lg + 4),
-                border: Border.all(color: c.borderSubtle),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [c.accentSoft, c.bgElevated, c.bgElevated],
-                  stops: const [0, 0.55, 1],
-                ),
-              ),
-              padding: const EdgeInsets.all(HangoutSpacing.md),
-              child: child,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SuggestionHero extends ConsumerWidget {
-  const _SuggestionHero({required this.mode, required this.suggestion});
-  final ListeningMode mode;
-  final ModeSuggestion? suggestion;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.colors;
-    final t = Theme.of(context).textTheme;
-    final stations = ref.watch(modeStationsProvider(mode));
-    final library = ref.watch(libraryProvider);
-    final localMatches = library.matching(mode.libraryKeywords);
-    final top = stations.asData?.value.stations.firstOrNull?.station;
-
-    return _HeroShell(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: c.accentPrimary,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(mode.icon, color: c.onAccent),
-              ),
-              const SizedBox(width: HangoutSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(mode.label, style: t.titleLarge),
-                    Text(
-                      suggestion?.reason ?? 'Your chosen mode · ${mode.blurb}',
-                      style: t.bodySmall?.copyWith(color: c.textSecondary),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: HangoutSpacing.md),
-          Wrap(
-            spacing: HangoutSpacing.xs,
-            runSpacing: HangoutSpacing.xs,
-            children: [
-              FilledButton.icon(
-                style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-                onPressed: top == null
-                    ? null
-                    : () => playStationWithNotice(context, ref, top),
-                icon: stations.isLoading
-                    ? SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: c.onAccent,
-                        ),
-                      )
-                    : const Icon(Icons.radio_rounded),
-                label: Text(
-                  top == null
-                      ? (stations.hasError
-                            ? 'Radio offline'
-                            : 'Finding stations…')
-                      : 'Play ${mode.label} radio',
-                ),
-              ),
-              if (localMatches.isNotEmpty)
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                  ),
-                  onPressed: () {
-                    final shuffled = List<Track>.from(localMatches)..shuffle();
-                    ref
-                        .read(playerProvider.notifier)
-                        .playTrack(shuffled.first, newQueue: shuffled);
-                    if (mode.suggestedSleepMinutes != null) {
-                      ref
-                          .read(playerProvider.notifier)
-                          .setSleepTimer(mode.suggestedSleepMinutes);
-                    }
-                  },
-                  icon: const Icon(Icons.shuffle_rounded),
-                  label: Text('${localMatches.length} of your songs'),
-                ),
-            ],
-          ),
-          if (top != null) ...[
-            const SizedBox(height: HangoutSpacing.xs),
-            Text(
-              'Top pick: ${top.name}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: t.bodySmall?.copyWith(color: c.textSecondary),
-            ),
-          ],
-          if (mode.suggestedSleepMinutes != null) ...[
-            const SizedBox(height: HangoutSpacing.xs),
-            Text(
-              'Starts a ${mode.suggestedSleepMinutes}-minute sleep timer with your songs.',
-              style: t.bodySmall?.copyWith(color: c.textMuted),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _NowPlayingHero extends ConsumerWidget {
-  const _NowPlayingHero({required this.player});
-  final PlayerState player;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.colors;
-    final t = Theme.of(context).textTheme;
-    final station = player.station;
-    final track = player.currentTrack;
-    final title = station?.name ?? track?.title ?? '';
-    final subtitle = station != null
-        ? (player.liveTitle ?? station.placeLabel)
-        : '${track?.artist ?? ''} · ${track?.album ?? ''}';
-    final status = switch (player.status) {
-      PlaybackStatus.buffering => 'Connecting…',
-      PlaybackStatus.reconnecting => 'Reconnecting…',
-      PlaybackStatus.error => player.errorMessage ?? 'Playback problem',
-      PlaybackStatus.paused => 'Paused',
-      _ => station != null ? 'On air now' : 'Now playing',
-    };
-
-    return _HeroShell(
-      onTap: () => context.push('/now-playing'),
-      semanticsLabel: '$status: $title',
-      child: Row(
-        children: [
-          if (station != null)
-            StationArtwork(station: station, size: 76, radius: 16)
-          else if (track != null)
-            HangoutArtwork(
-              seed: track.artworkSeed,
-              size: 76,
-              radius: 16,
-              hasEmbeddedArt: track.hasEmbeddedArt,
-            ),
-          const SizedBox(width: HangoutSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    if (station != null &&
-                        player.status == PlaybackStatus.playing) ...[
-                      const LiveBadge(compact: true),
-                      const SizedBox(width: 6),
-                    ],
-                    Flexible(
-                      child: Text(
-                        status,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.bodySmall?.copyWith(
-                          color: player.status == PlaybackStatus.error
-                              ? c.error
-                              : c.accentSecondary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.titleLarge,
-                ),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.bodyMedium,
-                ),
-              ],
-            ),
-          ),
-          IconButton.filled(
-            iconSize: 30,
-            style: IconButton.styleFrom(minimumSize: const Size(56, 56)),
-            tooltip: player.status == PlaybackStatus.error
-                ? 'Retry'
-                : (player.isPlaying ? 'Pause' : 'Play'),
-            onPressed: () =>
-                ref.read(playerProvider.notifier).togglePlayPause(),
-            icon: Icon(
-              player.status == PlaybackStatus.error
-                  ? Icons.refresh_rounded
-                  : (player.isPlaying
-                        ? Icons.pause_rounded
-                        : Icons.play_arrow_rounded),
-            ),
-          ),
-        ],
       ),
     );
   }

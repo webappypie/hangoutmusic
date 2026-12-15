@@ -13,7 +13,8 @@ class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
   @override
-  ConsumerState<NotificationsScreen> createState() => _NotificationsScreenState();
+  ConsumerState<NotificationsScreen> createState() =>
+      _NotificationsScreenState();
 }
 
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
@@ -32,8 +33,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         title: const Text('Clear all notifications?'),
         content: const Text('They will be removed from this phone.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Clear all')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Clear all'),
+          ),
         ],
       ),
     );
@@ -48,7 +55,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       ..showSnackBar(
         SnackBar(
           content: const Text('Notification removed'),
-          action: SnackBarAction(label: 'Undo', onPressed: () => center.restore(n)),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () => center.restore(n),
+          ),
         ),
       );
   }
@@ -69,20 +79,32 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             IconButton(
               tooltip: 'Mark all as read',
               icon: const Icon(Icons.done_all_rounded),
-              onPressed: () => ref.read(notificationCenterProvider.notifier).markAllRead(),
+              onPressed: () =>
+                  ref.read(notificationCenterProvider.notifier).markAllRead(),
             ),
           PopupMenuButton<String>(
             tooltip: 'More options',
             onSelected: (v) {
               if (v == 'clear') _confirmClear();
-              if (v == 'sync') ref.read(notificationCenterProvider.notifier).sync();
+              if (v == 'sync') {
+                ref.read(notificationCenterProvider.notifier).sync();
+              }
             },
             itemBuilder: (_) => [
-              const PopupMenuItem(value: 'sync', child: ListTile(leading: Icon(Icons.sync_rounded), title: Text('Check for new'))),
+              const PopupMenuItem(
+                value: 'sync',
+                child: ListTile(
+                  leading: Icon(Icons.sync_rounded),
+                  title: Text('Check for new'),
+                ),
+              ),
               PopupMenuItem(
                 value: 'clear',
                 enabled: state.items.isNotEmpty,
-                child: const ListTile(leading: Icon(Icons.delete_sweep_outlined), title: Text('Clear all')),
+                child: const ListTile(
+                  leading: Icon(Icons.delete_sweep_outlined),
+                  title: Text('Clear all'),
+                ),
               ),
             ],
           ),
@@ -94,7 +116,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             height: 56,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: HangoutSpacing.md, vertical: 8),
+              padding: const EdgeInsets.symmetric(
+                horizontal: HangoutSpacing.md,
+                vertical: 8,
+              ),
               children: [
                 for (final f in NotificationFilter.values) ...[
                   ChoiceChip(
@@ -110,9 +135,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                       color: f == filter ? c.onAccent : c.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
-                    side: BorderSide(color: f == filter ? c.accentPrimary : c.borderSubtle),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(HangoutRadii.pill)),
-                    onSelected: (_) => ref.read(notificationFilterProvider.notifier).set(f),
+                    side: BorderSide(
+                      color: f == filter ? c.accentPrimary : c.borderSubtle,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(HangoutRadii.pill),
+                    ),
+                    onSelected: (_) =>
+                        ref.read(notificationFilterProvider.notifier).set(f),
                   ),
                   const SizedBox(width: HangoutSpacing.xs),
                 ],
@@ -122,9 +152,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           if (state.syncing) const LinearProgressIndicator(minHeight: 2),
           Expanded(
             child: RefreshIndicator(
-              onRefresh: () => ref.read(notificationCenterProvider.notifier).sync(),
+              onRefresh: () =>
+                  ref.read(notificationCenterProvider.notifier).sync(),
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(HangoutSpacing.md, HangoutSpacing.xs, HangoutSpacing.md, HangoutSpacing.xl),
+                padding: const EdgeInsets.fromLTRB(
+                  HangoutSpacing.md,
+                  HangoutSpacing.xs,
+                  HangoutSpacing.md,
+                  HangoutSpacing.xl,
+                ),
                 children: [
                   const _AlertsCard(),
                   if (state.lastSyncFailed && state.items.isEmpty)
@@ -141,11 +177,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     for (final n in items) ...[
                       NotificationCard(
                         item: n,
-                        onTap: () => context.push('/notifications/${Uri.encodeComponent(n.id)}'),
+                        onTap: () => context.push(
+                          '/notifications/${Uri.encodeComponent(n.id)}',
+                        ),
                         onDismissed: () => _dismiss(n),
                         onOpenLink: n.link != null && isOpenableLink(n.link)
                             ? () {
-                                ref.read(notificationCenterProvider.notifier).markRead(n.id);
+                                ref
+                                    .read(notificationCenterProvider.notifier)
+                                    .markRead(n.id);
                                 openLink(context, n.link);
                               }
                             : null,
@@ -170,12 +210,19 @@ class _AlertsCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final push = ref.watch(pushServiceProvider);
     final enabled = ref.watch(pushAlertsEnabledProvider);
-    if (!push.isAvailable || enabled.asData?.value != false) return const SizedBox.shrink();
+    if (!push.isAvailable || enabled.asData?.value != false) {
+      return const SizedBox.shrink();
+    }
     final c = context.colors;
     final t = Theme.of(context).textTheme;
     return Container(
       margin: const EdgeInsets.only(bottom: HangoutSpacing.sm),
-      padding: const EdgeInsets.fromLTRB(HangoutSpacing.md, HangoutSpacing.sm, HangoutSpacing.xs, HangoutSpacing.sm),
+      padding: const EdgeInsets.fromLTRB(
+        HangoutSpacing.md,
+        HangoutSpacing.sm,
+        HangoutSpacing.xs,
+        HangoutSpacing.sm,
+      ),
       decoration: BoxDecoration(
         color: c.accentSoft,
         borderRadius: BorderRadius.circular(HangoutRadii.md),
@@ -212,9 +259,21 @@ class _Empty extends StatelessWidget {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
     final (icon, title, body) = switch (filter) {
-      NotificationFilter.unread => (Icons.mark_email_read_outlined, 'All caught up', 'You\'ve read everything.'),
-      NotificationFilter.offers => (Icons.local_offer_outlined, 'No offers', 'Offers from Hangout will appear here.'),
-      _ => (Icons.notifications_none_rounded, 'No notifications yet', 'News and updates from Hangout will appear here.'),
+      NotificationFilter.unread => (
+        Icons.mark_email_read_outlined,
+        'All caught up',
+        'You\'ve read everything.',
+      ),
+      NotificationFilter.offers => (
+        Icons.local_offer_outlined,
+        'No offers',
+        'Offers from Hangout will appear here.',
+      ),
+      _ => (
+        Icons.notifications_none_rounded,
+        'No notifications yet',
+        'News and updates from Hangout will appear here.',
+      ),
     };
     return Padding(
       padding: const EdgeInsets.only(top: 72),
@@ -223,13 +282,20 @@ class _Empty extends StatelessWidget {
           Container(
             width: 72,
             height: 72,
-            decoration: BoxDecoration(color: c.bgSurface, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: c.bgSurface,
+              shape: BoxShape.circle,
+            ),
             child: Icon(icon, size: 34, color: c.textMuted),
           ),
           const SizedBox(height: HangoutSpacing.md),
           Text(title, style: t.titleLarge),
           const SizedBox(height: 4),
-          Text(body, textAlign: TextAlign.center, style: t.bodyMedium?.copyWith(color: c.textSecondary)),
+          Text(
+            body,
+            textAlign: TextAlign.center,
+            style: t.bodyMedium?.copyWith(color: c.textSecondary),
+          ),
         ],
       ),
     );
@@ -255,31 +321,48 @@ class NotificationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final accent = item.kind == NotificationKind.offer ? c.accentSecondary : c.accentPrimary;
-    final preview = item.body.replaceAll(RegExp(r'\*\*|__'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
-    final height = 124 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
+    final accent = item.kind == NotificationKind.offer
+        ? c.accentSecondary
+        : c.accentPrimary;
+    final preview = item.body
+        .replaceAll(RegExp(r'\*\*|__'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    final height =
+        124 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
     return Dismissible(
       key: ValueKey(item.id),
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: HangoutSpacing.lg),
-        decoration: BoxDecoration(color: c.error, borderRadius: BorderRadius.circular(HangoutRadii.md)),
+        decoration: BoxDecoration(
+          color: c.error,
+          borderRadius: BorderRadius.circular(HangoutRadii.md),
+        ),
         child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
       ),
       onDismissed: (_) => onDismissed(),
       child: Semantics(
         button: true,
-        label: '${item.isRead ? '' : 'Unread. '}${item.kind.label}. ${item.title}',
+        label:
+            '${item.isRead ? '' : 'Unread. '}${item.kind.label}. ${item.title}',
         child: SizedBox(
           height: height,
           child: Material(
-            color: item.isRead ? c.bgElevated : Color.alphaBlend(accent.withValues(alpha: 0.09), c.bgElevated),
+            color: item.isRead
+                ? c.bgElevated
+                : Color.alphaBlend(
+                    accent.withValues(alpha: 0.09),
+                    c.bgElevated,
+                  ),
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(HangoutRadii.md),
               side: BorderSide(
-                color: item.isRead ? c.borderSubtle : accent.withValues(alpha: 0.45),
+                color: item.isRead
+                    ? c.borderSubtle
+                    : accent.withValues(alpha: 0.45),
                 width: item.isRead ? 1 : 1.2,
               ),
             ),
@@ -301,11 +384,15 @@ class NotificationCard extends StatelessWidget {
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        item.title.isEmpty ? 'Hangout' : item.title,
+                                        item.title.isEmpty
+                                            ? 'Hangout'
+                                            : item.title,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: t.titleMedium?.copyWith(
-                                          fontWeight: item.isRead ? FontWeight.w600 : FontWeight.w800,
+                                          fontWeight: item.isRead
+                                              ? FontWeight.w600
+                                              : FontWeight.w800,
                                         ),
                                       ),
                                     ),
@@ -314,7 +401,10 @@ class NotificationCard extends StatelessWidget {
                                         width: 9,
                                         height: 9,
                                         margin: const EdgeInsets.only(left: 8),
-                                        decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+                                        decoration: BoxDecoration(
+                                          color: accent,
+                                          shape: BoxShape.circle,
+                                        ),
                                       ),
                                   ],
                                 ),
@@ -323,7 +413,10 @@ class NotificationCard extends StatelessWidget {
                                   preview,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: t.bodySmall?.copyWith(color: c.textSecondary, height: 1.35),
+                                  style: t.bodySmall?.copyWith(
+                                    color: c.textSecondary,
+                                    height: 1.35,
+                                  ),
                                 ),
                               ],
                             ),
@@ -331,7 +424,9 @@ class NotificationCard extends StatelessWidget {
                           if (item.imageUrl != null) ...[
                             const SizedBox(width: HangoutSpacing.sm),
                             ClipRRect(
-                              borderRadius: BorderRadius.circular(HangoutRadii.sm),
+                              borderRadius: BorderRadius.circular(
+                                HangoutRadii.sm,
+                              ),
                               child: Image.network(
                                 item.imageUrl!,
                                 width: 60,
@@ -343,7 +438,11 @@ class NotificationCard extends StatelessWidget {
                                   width: 60,
                                   height: 60,
                                   color: c.bgSurface,
-                                  child: Icon(Icons.image_not_supported_outlined, color: c.textMuted, size: 20),
+                                  child: Icon(
+                                    Icons.image_not_supported_outlined,
+                                    color: c.textMuted,
+                                    size: 20,
+                                  ),
                                 ),
                               ),
                             ),
@@ -355,7 +454,13 @@ class NotificationCard extends StatelessWidget {
                       children: [
                         _KindTag(kind: item.kind),
                         const SizedBox(width: HangoutSpacing.sm),
-                        Text(relativeTime(item.timestamp), style: t.bodySmall?.copyWith(color: c.textMuted, fontSize: 11)),
+                        Text(
+                          relativeTime(item.timestamp),
+                          style: t.bodySmall?.copyWith(
+                            color: c.textMuted,
+                            fontSize: 11,
+                          ),
+                        ),
                         const Spacer(),
                         if (onOpenLink != null)
                           TextButton.icon(
@@ -365,7 +470,10 @@ class NotificationCard extends StatelessWidget {
                               minimumSize: const Size(0, 32),
                             ),
                             onPressed: onOpenLink,
-                            icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                            icon: const Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 16,
+                            ),
                             label: const Text('Open'),
                           ),
                       ],
@@ -388,7 +496,9 @@ class _KindTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final color = kind == NotificationKind.offer ? c.accentSecondary : c.accentPrimary;
+    final color = kind == NotificationKind.offer
+        ? c.accentSecondary
+        : c.accentPrimary;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
@@ -400,7 +510,14 @@ class _KindTag extends StatelessWidget {
         children: [
           Icon(kind.icon, size: 12, color: color),
           const SizedBox(width: 4),
-          Text(kind.label, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700)),
+          Text(
+            kind.label,
+            style: TextStyle(
+              color: color,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ],
       ),
     );

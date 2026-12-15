@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wap_promo_sdk/wap_promo_sdk.dart';
 
+import '../services/runtime_config_service.dart';
 import '../services/wapcentral_client.dart';
 import '../state/hangout_providers.dart';
 
@@ -80,6 +81,7 @@ final promotionServiceProvider = Provider<PromotionService>(
 /// The campaign to show right now, or null.
 final activePromotionProvider = Provider<PromoPayload?>((ref) {
   if (ref.watch(appSettingsProvider.select((s) => s.isPremium))) return null;
+  if (!ref.watch(runtimeAllowsProvider('promotion'))) return null;
   final service = ref.watch(promotionServiceProvider);
   void listener() => ref.invalidateSelf();
   service.current.addListener(listener);

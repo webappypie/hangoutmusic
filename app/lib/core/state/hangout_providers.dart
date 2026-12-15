@@ -40,6 +40,7 @@ class AppSettingsState {
     this.premiumState = PremiumPurchaseState.notPurchased,
     this.gaplessPlayback = true,
     this.pauseOnUnplug = true,
+    this.usageAnalytics = true,
   });
 
   final ThemeMode themeMode;
@@ -52,6 +53,9 @@ class AppSettingsState {
   final PremiumPurchaseState premiumState;
   final bool gaplessPlayback;
   final bool pauseOnUnplug;
+
+  /// Anonymous usage statistics (Google Analytics for Firebase). Opt-out.
+  final bool usageAnalytics;
 
   bool get isPremium => premiumState == PremiumPurchaseState.purchased;
 
@@ -66,6 +70,7 @@ class AppSettingsState {
     PremiumPurchaseState? premiumState,
     bool? gaplessPlayback,
     bool? pauseOnUnplug,
+    bool? usageAnalytics,
   }) {
     return AppSettingsState(
       themeMode: themeMode ?? this.themeMode,
@@ -79,6 +84,7 @@ class AppSettingsState {
       premiumState: premiumState ?? this.premiumState,
       gaplessPlayback: gaplessPlayback ?? this.gaplessPlayback,
       pauseOnUnplug: pauseOnUnplug ?? this.pauseOnUnplug,
+      usageAnalytics: usageAnalytics ?? this.usageAnalytics,
     );
   }
 }
@@ -109,6 +115,7 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
       onboardingComplete: json['onboardingComplete'] == true,
       gaplessPlayback: json['gaplessPlayback'] != false,
       pauseOnUnplug: json['pauseOnUnplug'] != false,
+      usageAnalytics: json['usageAnalytics'] != false,
       // Cached Play entitlement; re-verified with Play by refreshEntitlement().
       premiumState: json['premium'] == true
           ? PremiumPurchaseState.purchased
@@ -123,6 +130,7 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
     'onboardingComplete': state.onboardingComplete,
     'gaplessPlayback': state.gaplessPlayback,
     'pauseOnUnplug': state.pauseOnUnplug,
+    'usageAnalytics': state.usageAnalytics,
     'premium': state.isPremium,
   });
 
@@ -149,6 +157,8 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
       _update(state.copyWith(gaplessPlayback: value));
   void setPauseOnUnplug(bool value) =>
       _update(state.copyWith(pauseOnUnplug: value));
+  void setUsageAnalytics(bool value) =>
+      _update(state.copyWith(usageAnalytics: value));
 
   /// Purchases go through Google Play Billing only. Without a gateway (tests,
   /// non-Play builds) the honest answer is "unavailable": Premium is never
@@ -190,7 +200,8 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
     _applyPremium(result);
   }
 
-  void _applyPremium(PremiumPurchaseState s) => _update(state.copyWith(premiumState: s));
+  void _applyPremium(PremiumPurchaseState s) =>
+      _update(state.copyWith(premiumState: s));
 }
 
 /// Localized Lifetime price from Google Play, when the product is available.

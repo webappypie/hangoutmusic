@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/ads/ads_service.dart';
+
 import 'package:go_router/go_router.dart';
 
 import '../../core/studio/studio_bridge.dart';
@@ -42,12 +45,20 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
           child: CustomScrollView(
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(HangoutSpacing.md, HangoutSpacing.sm, HangoutSpacing.md, 0),
+                padding: const EdgeInsets.fromLTRB(
+                  HangoutSpacing.md,
+                  HangoutSpacing.sm,
+                  HangoutSpacing.md,
+                  0,
+                ),
                 sliver: SliverToBoxAdapter(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Semantics(header: true, child: Text('Studio', style: t.headlineMedium)),
+                      Semantics(
+                        header: true,
+                        child: Text('Studio', style: t.headlineMedium),
+                      ),
                       const SizedBox(height: 4),
                       Text(
                         'Edit, combine and export audio — right on your phone.',
@@ -61,13 +72,15 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
                 padding: const EdgeInsets.all(HangoutSpacing.md),
                 sliver: SliverGrid(
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: MediaQuery.textScalerOf(context).scale(1) > 1.6
+                    crossAxisCount:
+                        MediaQuery.textScalerOf(context).scale(1) > 1.6
                         ? 1
                         : (MediaQuery.sizeOf(context).width > 600 ? 3 : 2),
                     mainAxisSpacing: HangoutSpacing.sm,
                     crossAxisSpacing: HangoutSpacing.sm,
                     // Grows with the font size so labels never clip.
-                    mainAxisExtent: 94 + 62 * MediaQuery.textScalerOf(context).scale(1),
+                    mainAxisExtent:
+                        94 + 62 * MediaQuery.textScalerOf(context).scale(1),
                   ),
                   delegate: SliverChildListDelegate([
                     for (final tool in StudioTool.values)
@@ -76,7 +89,9 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: HangoutSpacing.md),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: HangoutSpacing.md,
+                ),
                 sliver: SliverToBoxAdapter(
                   child: Material(
                     color: c.bgElevated,
@@ -87,10 +102,18 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
                     ),
                     child: ListTile(
                       key: const Key('studio_sound_eq'),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: HangoutSpacing.md, vertical: 6),
-                      leading: Icon(Icons.tune_rounded, color: c.accentSecondary),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: HangoutSpacing.md,
+                        vertical: 6,
+                      ),
+                      leading: Icon(
+                        Icons.tune_rounded,
+                        color: c.accentSecondary,
+                      ),
                       title: const Text('Sound & EQ'),
-                      subtitle: const Text('Equalizer, bass and virtualizer for playback'),
+                      subtitle: const Text(
+                        'Equalizer, bass and virtualizer for playback',
+                      ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => context.push('/audio-studio'),
                     ),
@@ -98,34 +121,55 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(HangoutSpacing.md, HangoutSpacing.lg, HangoutSpacing.md, HangoutSpacing.xs),
+                padding: const EdgeInsets.fromLTRB(
+                  HangoutSpacing.md,
+                  HangoutSpacing.lg,
+                  HangoutSpacing.md,
+                  HangoutSpacing.xs,
+                ),
                 sliver: SliverToBoxAdapter(
-                  child: Semantics(header: true, child: Text('Your creations', style: t.titleLarge)),
+                  child: Semantics(
+                    header: true,
+                    child: Text('Your creations', style: t.titleLarge),
+                  ),
                 ),
               ),
               exports.when(
                 loading: () => const SliverToBoxAdapter(
-                  child: Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
                 ),
-                error: (_, _) => const SliverToBoxAdapter(child: SizedBox.shrink()),
+                error: (_, _) =>
+                    const SliverToBoxAdapter(child: SizedBox.shrink()),
                 data: (list) => list.isEmpty
                     ? SliverToBoxAdapter(
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: HangoutSpacing.md),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: HangoutSpacing.md,
+                          ),
                           child: Container(
                             padding: const EdgeInsets.all(HangoutSpacing.md),
                             decoration: BoxDecoration(
                               color: c.bgSurface,
-                              borderRadius: BorderRadius.circular(HangoutRadii.md),
+                              borderRadius: BorderRadius.circular(
+                                HangoutRadii.md,
+                              ),
                             ),
                             child: Row(
                               children: [
-                                Icon(Icons.auto_awesome_rounded, color: c.textMuted),
+                                Icon(
+                                  Icons.auto_awesome_rounded,
+                                  color: c.textMuted,
+                                ),
                                 const SizedBox(width: HangoutSpacing.sm),
                                 Expanded(
                                   child: Text(
                                     'Files you export appear here, ready to play, save or share.',
-                                    style: t.bodyMedium?.copyWith(color: c.textSecondary),
+                                    style: t.bodyMedium?.copyWith(
+                                      color: c.textSecondary,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -139,7 +183,12 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
                       ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(HangoutSpacing.md, HangoutSpacing.lg, HangoutSpacing.md, HangoutSpacing.xl),
+                padding: const EdgeInsets.fromLTRB(
+                  HangoutSpacing.md,
+                  HangoutSpacing.lg,
+                  HangoutSpacing.md,
+                  HangoutSpacing.xl,
+                ),
                 sliver: SliverToBoxAdapter(
                   child: Text(
                     'Audio is processed on this phone and never uploaded. Edit only audio you own or have the rights to use. Radio streams can\'t be recorded or edited.',
@@ -226,11 +275,19 @@ class _ExportTile extends ConsumerWidget {
   const _ExportTile({required this.export});
   final StudioExport export;
 
-  Future<void> _act(BuildContext context, Future<String?> Function() action) async {
+  Future<void> _act(
+    BuildContext context,
+    Future<String?> Function() action, {
+    WidgetRef? adRef,
+  }) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final msg = await action();
       if (msg != null) messenger.showSnackBar(SnackBar(content: Text(msg)));
+      // Interstitial only after a save actually finished.
+      if (msg != null && adRef != null && context.mounted) {
+        await maybeShowSaveInterstitial(context, adRef);
+      }
     } on StudioException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     }
@@ -242,10 +299,20 @@ class _ExportTile extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Rename'),
-        content: TextField(controller: controller, autofocus: true, maxLength: 80),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 80,
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('Rename')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: const Text('Rename'),
+          ),
         ],
       ),
     );
@@ -259,10 +326,18 @@ class _ExportTile extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete this file?'),
-        content: Text('"${export.name}" will be removed from Studio. Copies you saved to Music stay.'),
+        content: Text(
+          '"${export.name}" will be removed from Studio. Copies you saved to Music stay.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
         ],
       ),
     );
@@ -281,7 +356,8 @@ class _ExportTile extends ConsumerWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: HangoutSpacing.md),
       leading: IconButton.filledTonal(
         tooltip: playing ? 'Stop' : 'Play',
-        onPressed: () => ref.read(studioPreviewProvider.notifier).toggle(export.path),
+        onPressed: () =>
+            ref.read(studioPreviewProvider.notifier).toggle(export.path),
         icon: Icon(playing ? Icons.stop_rounded : Icons.play_arrow_rounded),
       ),
       title: Text(export.name, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -296,8 +372,16 @@ class _ExportTile extends ConsumerWidget {
       trailing: PopupMenuButton<String>(
         tooltip: 'More',
         onSelected: (v) => switch (v) {
-          'music' => _act(context, () async => 'Saved to ${await bridge.saveToMusic(export)}'),
-          'saveas' => _act(context, () async => await bridge.saveAs(export) ? 'Saved' : null),
+          'music' => _act(
+            context,
+            () async => 'Saved to ${await bridge.saveToMusic(export)}',
+            adRef: ref,
+          ),
+          'saveas' => _act(
+            context,
+            () async => await bridge.saveAs(export) ? 'Saved' : null,
+            adRef: ref,
+          ),
           'share' => _act(context, () async {
             await bridge.share(export);
             return null;
@@ -307,11 +391,41 @@ class _ExportTile extends ConsumerWidget {
           _ => null,
         },
         itemBuilder: (_) => const [
-          PopupMenuItem(value: 'music', child: ListTile(leading: Icon(Icons.library_music_rounded), title: Text('Save to Music'))),
-          PopupMenuItem(value: 'saveas', child: ListTile(leading: Icon(Icons.save_alt_rounded), title: Text('Save as…'))),
-          PopupMenuItem(value: 'share', child: ListTile(leading: Icon(Icons.ios_share_rounded), title: Text('Share'))),
-          PopupMenuItem(value: 'rename', child: ListTile(leading: Icon(Icons.edit_rounded), title: Text('Rename'))),
-          PopupMenuItem(value: 'delete', child: ListTile(leading: Icon(Icons.delete_outline_rounded), title: Text('Delete'))),
+          PopupMenuItem(
+            value: 'music',
+            child: ListTile(
+              leading: Icon(Icons.library_music_rounded),
+              title: Text('Save to Music'),
+            ),
+          ),
+          PopupMenuItem(
+            value: 'saveas',
+            child: ListTile(
+              leading: Icon(Icons.save_alt_rounded),
+              title: Text('Save as…'),
+            ),
+          ),
+          PopupMenuItem(
+            value: 'share',
+            child: ListTile(
+              leading: Icon(Icons.ios_share_rounded),
+              title: Text('Share'),
+            ),
+          ),
+          PopupMenuItem(
+            value: 'rename',
+            child: ListTile(
+              leading: Icon(Icons.edit_rounded),
+              title: Text('Rename'),
+            ),
+          ),
+          PopupMenuItem(
+            value: 'delete',
+            child: ListTile(
+              leading: Icon(Icons.delete_outline_rounded),
+              title: Text('Delete'),
+            ),
+          ),
         ],
       ),
     );

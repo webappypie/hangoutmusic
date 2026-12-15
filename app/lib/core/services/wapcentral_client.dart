@@ -14,7 +14,7 @@ abstract final class WapCentralConfig {
   static const origin = 'https://wapcentral.webappypie.com';
   static const platformBaseUrl = '$origin/api/platform/v1';
   static const appKey = String.fromEnvironment('WAP_APP_KEY');
-  static const appVersion = '4.0.1';
+  static const appVersion = '4.0.2';
 
   static bool get hasKey => appKey.isNotEmpty;
 

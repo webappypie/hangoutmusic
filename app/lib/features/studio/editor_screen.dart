@@ -288,8 +288,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     } on StudioException catch (e) {
       await ref.read(studioExportsProvider.notifier).refresh();
       if (mounted) Navigator.of(context).pop();
-      if (!e.cancelled)
+      if (!e.cancelled) {
         messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      }
     }
   }
 

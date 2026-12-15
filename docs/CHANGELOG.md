@@ -1,14 +1,15 @@
 # Changelog
 
-## 2026-12-16 — Unreleased: Premium refresh, vinyl Home, recordings filter
+## 2026-12-16 — 4.0.2 (42): Premium refresh, vinyl Home, recordings filter
 - **Home top (option D):** vinyl record stage that leads with your own music: the song that plays first, sleep timer, shuffle / play / next, and a small Radio button. Becomes the Now Playing card (spinning record, prev / pause / next). Mix = mode keyword matches → favourites → tagged songs; never voice notes or clips under a minute.
 - **Hide voice notes and recordings** (Settings → Privacy, on by default): WhatsApp and WhatsApp Business audio, call and voice recordings, Telegram, ringtones and notification sounds are hidden everywhere in the app (never deleted; switching off needs no rescan).
 - **Ads:** banner and native ads sit in a slim grid-pattern card, shown only after a fill, with no extra label (the creative carries its own ad mark). Fixed the banner losing its view when its frame changed on fill (GlobalKey); LevelPlay Test Suite behind `--dart-define=HANGOUT_ADS_TEST_SUITE=true`.
 - **Promotions** now show to everyone; Premium removes third-party ads only.
 - **Premium page** rebuilt ("Go Premium" header + perk list). New Premium perks: Gold, Vinyl and Neon themes; sleep timer custom length, "end of this song" and 30 s fade-out (native player volume); saved EQ presets (now persisted, long-press to delete); creative players Turntable, Cassette, Vintage radio and Boombox. New free CD player. Premium themes and players fall back to Midnight / Classic if Premium is no longer owned.
 - 127 Flutter tests (new: home mix, recording filter, Premium features, player skins + golden).
+- Version 4.0.2 / build 42; legal pages effective 16 Dec 2026 (Premium removes third-party ads only). Release report: `docs/RELEASE_4_0_2_REPORT.md`; Play Console changes: `store_assets/PLAY_CONSOLE_4.0.2.md`.
 
-## 2026-12-15 — Unreleased: LevelPlay ads, WAPCentral kit, new Home top
+## 2026-12-15 — (in 4.0.2) LevelPlay ads, WAPCentral kit, new Home top
 - **Ads (free tier only):** Unity LevelPlay via `wap_ads_sdk` + `wap_ads_levelplay` (Unity Ads + Meta adapters). App Key, Ad Unit IDs, formats, caps and kill switches come from WAPCentral `/ads/config`; nothing hard-coded. Placements: one inline adaptive banner on Home (`home_banner`, between content sections, away from player controls), native ads in Radio search/local lists and the Library songs list (first after 4–6 rows, then every 12–15, max 3), interstitial after a successful Audio Studio "Save to Music"/"Save as" (`studio_save_interstitial`), skipped while music/radio plays. Premium and the WAPCentral `ads` kill switch hide all ads. There was no AdMob SDK in the app to remove.
 - **WAPCentral kit (2026-12-15):** runtime config client (`wap_core_sdk`): bundled key-less `assets/wapcentral.json`, disk cache, RS256 verification, ETag/backoff refresh, kill switches for ads/promotion, and `bundle.serviceStatus` maintenance dialog. Google Analytics for Firebase (`firebase_analytics`) with screen views and a Settings → Privacy opt-out.
 - **Promotions:** campaigns now render their WAPCentral-designed animated/video banner (`WapRichPromo`), falling back to the compact card; placed right under the Home top section.

@@ -268,11 +268,12 @@ void main() {
 
     ProviderContainer withPromo(PromotionService s, {bool premium = false}) {
       final store = PrefsStore.memory();
-      if (premium)
+      if (premium) {
         store.setJson('settings.v1', {
           'premium': true,
           'onboardingComplete': true,
         });
+      }
       final c = ProviderContainer(
         overrides: [
           ...testOverrides(store: store),

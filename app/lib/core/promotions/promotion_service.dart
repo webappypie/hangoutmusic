@@ -6,7 +6,6 @@ import 'package:wap_promo_sdk/wap_promo_sdk.dart';
 
 import '../services/runtime_config_service.dart';
 import '../services/wapcentral_client.dart';
-import '../state/hangout_providers.dart';
 
 /// WAPCentral house promotions (WebAppyPie custom campaigns) for Hangout.
 ///
@@ -78,9 +77,10 @@ final promotionServiceProvider = Provider<PromotionService>(
   (ref) => PromotionService(enabled: false),
 );
 
-/// The campaign to show right now, or null.
+/// The campaign to show right now, or null. House promotions (our own
+/// apps and offers) show to everyone, Premium included; Premium removes
+/// third-party ads only.
 final activePromotionProvider = Provider<PromoPayload?>((ref) {
-  if (ref.watch(appSettingsProvider.select((s) => s.isPremium))) return null;
   if (!ref.watch(runtimeAllowsProvider('promotion'))) return null;
   final service = ref.watch(promotionServiceProvider);
   void listener() => ref.invalidateSelf();

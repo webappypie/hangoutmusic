@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/context/listening_modes.dart';
+import '../../core/library/recording_filter.dart';
 import '../../core/location/location_context.dart';
 import '../../core/models/music_models.dart';
 import '../../core/notifications/notification_center.dart';
@@ -323,220 +324,220 @@ class _RingsPainter extends CustomPainter {
   bool shouldRepaint(_RingsPainter old) => old.color != color;
 }
 
-/// Small uppercase line above the stage title.
-class _Eyebrow extends StatelessWidget {
-  const _Eyebrow({required this.text, this.leading});
-  final String text;
-  final Widget? leading;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        ?leading,
-        if (leading != null) const SizedBox(width: 8),
-        Flexible(
-          child: Text(
-            text.toUpperCase(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.78),
-              fontSize: 11.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.4,
-            ),
-          ),
-        ),
-      ],
-    );
+/// Your own songs for a listening mode, in a stable order for today: the song
+/// the stage shows as "up first" is the one Play starts. Keyword matches
+/// first, then favourites, then the whole library. Clips under a minute,
+/// voice notes and recordings (WhatsApp, call and voice recorders) never
+/// join a mix.
+List<Track> modeMix(
+  LibraryState library,
+  ListeningMode mode,
+  DateTime now, {
+  int shuffle = 0,
+}) {
+  bool longEnough(Track t) =>
+      t.duration >= const Duration(seconds: 60) && !isPersonalRecording(t);
+  bool visible(Track t) => !library.excludedFolders.contains(t.folder);
+  var pool = library
+      .matching(mode.libraryKeywords)
+      .where((t) => visible(t) && longEnough(t))
+      .toList();
+  if (pool.isEmpty) {
+    pool = library.tracks
+        .where(
+          (t) =>
+              library.favoriteIds.contains(t.id) && visible(t) && longEnough(t),
+        )
+        .toList();
   }
+  if (pool.isEmpty) {
+    // Songs with real tags before files with no artist (app caches, clips).
+    final all = library.tracks.where((t) => visible(t) && longEnough(t));
+    pool = all.where(hasArtist).toList();
+    if (pool.isEmpty) pool = all.toList();
+  }
+  final seed =
+      now.year * 10000 +
+      now.month * 100 +
+      now.day +
+      mode.index * 7919 +
+      shuffle;
+  return pool..shuffle(math.Random(seed));
 }
 
-class _StageButton extends StatelessWidget {
-  const _StageButton({
-    required this.label,
-    required this.icon,
-    required this.onPressed,
-    this.primary = false,
-    this.buttonKey,
-  });
-
-  final String label;
-  final Widget icon;
-  final VoidCallback? onPressed;
-  final bool primary;
-  final Key? buttonKey;
-
-  @override
-  Widget build(BuildContext context) {
-    final fg = primary ? const Color(0xFF14121D) : Colors.white;
-    final style = FilledButton.styleFrom(
-      minimumSize: const Size(48, 48),
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      backgroundColor: primary
-          ? Colors.white
-          : Colors.white.withValues(alpha: 0.14),
-      foregroundColor: fg,
-      disabledBackgroundColor: Colors.white.withValues(alpha: 0.10),
-      disabledForegroundColor: Colors.white.withValues(alpha: 0.75),
-      shape: const StadiumBorder(),
-      side: primary
-          ? null
-          : BorderSide(color: Colors.white.withValues(alpha: 0.22)),
-      textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
-    );
-    return FilledButton.icon(
-      key: buttonKey,
-      style: style,
-      onPressed: onPressed,
-      icon: icon,
-      label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-    );
-  }
+/// True when the file is tagged with an artist (not "Unknown Artist").
+bool hasArtist(Track t) {
+  final a = t.artist.trim().toLowerCase();
+  return a.isNotEmpty &&
+      a != 'unknown artist' &&
+      a != '<unknown>' &&
+      a != 'unknown';
 }
 
-class _SuggestionStage extends ConsumerWidget {
+/// Option D: a record with the song that plays first, and player-style
+/// controls. Your music leads; radio is the small button on the right.
+class _SuggestionStage extends ConsumerStatefulWidget {
   const _SuggestionStage({required this.mode, required this.suggestion});
   final ListeningMode mode;
   final ModeSuggestion? suggestion;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_SuggestionStage> createState() => _SuggestionStageState();
+}
+
+class _SuggestionStageState extends ConsumerState<_SuggestionStage> {
+  int _shuffle = 0;
+  int _skip = 0;
+
+  @override
+  void didUpdateWidget(_SuggestionStage old) {
+    super.didUpdateWidget(old);
+    if (old.mode != widget.mode) {
+      _shuffle = 0;
+      _skip = 0;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mode = widget.mode;
     final t = Theme.of(context).textTheme;
-    final stations = ref.watch(modeStationsProvider(mode));
-    final library = ref.watch(libraryProvider);
-    final localMatches = library.matching(mode.libraryKeywords);
-    final top = stations.asData?.value.stations.firstOrNull?.station;
     final muted = Colors.white.withValues(alpha: 0.78);
+    final library = ref.watch(libraryProvider);
+    final now = DateTime.now();
+    final mix = modeMix(library, mode, now, shuffle: _shuffle);
+    final hasMix = mix.isNotEmpty;
+    final queue = hasMix
+        ? [...mix.skip(_skip % mix.length), ...mix.take(_skip % mix.length)]
+        : const <Track>[];
+    final first = queue.firstOrNull;
+    final stations = ref.watch(modeStationsProvider(mode));
+    final top = stations.asData?.value.stations.firstOrNull?.station;
+    final minutes = mode.suggestedSleepMinutes;
+
+    void playMix() {
+      if (!hasMix) return;
+      ref.read(playerProvider.notifier).playTrack(queue.first, newQueue: queue);
+      if (minutes != null) {
+        ref.read(playerProvider.notifier).setSleepTimer(minutes);
+      }
+    }
+
+    void playRadio() {
+      if (top != null) {
+        playStationWithNotice(context, ref, top);
+      } else {
+        context.go('/radio');
+      }
+    }
 
     return _StageShell(
       mode: mode,
+      semanticsLabel: hasMix
+          ? '${mode.label} mode. Up first: ${first!.title}'
+          : '${mode.label} mode',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Eyebrow(
-            text: suggestion != null ? 'Suggested for now' : 'Your mode',
-            leading: Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(mode.icon, size: 18),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            mode.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: t.displaySmall?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-              height: 1.05,
-              letterSpacing: -0.5,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            suggestion?.reason ?? 'Your chosen mode · ${mode.blurb}',
-            style: t.bodyMedium?.copyWith(color: muted),
-          ),
-          const SizedBox(height: 18),
-          Wrap(
-            spacing: HangoutSpacing.xs,
-            runSpacing: HangoutSpacing.xs,
+          Row(
             children: [
-              _StageButton(
-                primary: true,
-                buttonKey: const Key('home_stage_play'),
-                onPressed: top == null
-                    ? null
-                    : () => playStationWithNotice(context, ref, top),
-                icon: stations.isLoading
-                    ? SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white.withValues(alpha: 0.85),
-                        ),
+              _Vinyl(
+                size: 84,
+                spinning: false,
+                accent: _tone(modeHue(mode), 0.62),
+                label: first != null
+                    ? HangoutArtwork(
+                        seed: first.artworkSeed,
+                        size: 30,
+                        radius: 15,
+                        hasEmbeddedArt: first.hasEmbeddedArt,
                       )
-                    : const Icon(Icons.play_arrow_rounded),
-                label: top == null
-                    ? (stations.hasError
-                          ? 'Radio offline'
-                          : 'Finding stations…')
-                    : 'Play ${mode.label} radio',
+                    : Icon(mode.icon, size: 16, color: Colors.white),
               ),
-              if (localMatches.isNotEmpty)
-                _StageButton(
-                  onPressed: () {
-                    final shuffled = List<Track>.from(localMatches)..shuffle();
-                    ref
-                        .read(playerProvider.notifier)
-                        .playTrack(shuffled.first, newQueue: shuffled);
-                    if (mode.suggestedSleepMinutes != null) {
-                      ref
-                          .read(playerProvider.notifier)
-                          .setSleepTimer(mode.suggestedSleepMinutes);
-                    }
-                  },
-                  icon: const Icon(Icons.shuffle_rounded),
-                  label: '${localMatches.length} of your songs',
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _ModeChip(icon: mode.icon, text: '${mode.label} mode'),
+                    const SizedBox(height: 8),
+                    Text(
+                      first?.title ?? mode.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.titleLarge?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      hasMix
+                          ? 'Up first in your ${mode.label.toLowerCase()} mix'
+                          : (widget.suggestion?.reason ?? mode.blurb),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.bodyMedium?.copyWith(color: muted),
+                    ),
+                  ],
                 ),
+              ),
             ],
           ),
-          if (top != null) ...[
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                children: [
-                  StationArtwork(station: top, size: 40, radius: 10),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Top pick',
-                          style: TextStyle(
-                            color: muted,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        Text(
-                          top.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: _StageMeta(
+                    icon: minutes != null
+                        ? Icons.bedtime_outlined
+                        : Icons.library_music_outlined,
+                    text: minutes != null
+                        ? '$minutes min'
+                        : (hasMix ? '${mix.length} songs' : 'No songs'),
                   ),
-                  const _LivePill(),
-                ],
+                ),
               ),
-            ),
-          ],
-          if (mode.suggestedSleepMinutes != null) ...[
-            const SizedBox(height: 10),
-            Text(
-              'Starts a ${mode.suggestedSleepMinutes}-minute sleep timer with your songs.',
-              style: t.bodySmall?.copyWith(color: muted),
-            ),
-          ],
+              if (hasMix)
+                _RoundIcon(
+                  icon: Icons.shuffle_rounded,
+                  tooltip: 'Shuffle the mix',
+                  onPressed: () => setState(() {
+                    _shuffle++;
+                    _skip = 0;
+                  }),
+                ),
+              const SizedBox(width: 10),
+              _PlayDisc(
+                buttonKey: const Key('home_stage_play'),
+                icon: Icons.play_arrow_rounded,
+                tooltip: hasMix
+                    ? 'Play your ${mode.label.toLowerCase()} mix'
+                    : 'Play ${mode.label} radio',
+                onPressed: hasMix ? playMix : (top == null ? null : playRadio),
+              ),
+              const SizedBox(width: 10),
+              if (hasMix)
+                _RoundIcon(
+                  icon: Icons.skip_next_rounded,
+                  tooltip: 'Next song',
+                  onPressed: () => setState(() => _skip++),
+                ),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: _StageMeta(
+                    key: const Key('home_stage_radio'),
+                    icon: Icons.radio_rounded,
+                    text: 'Radio',
+                    onTap: playRadio,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -556,7 +557,7 @@ class _NowPlayingStage extends ConsumerWidget {
     final title = station?.name ?? track?.title ?? '';
     final subtitle = station != null
         ? (player.liveTitle ?? station.placeLabel)
-        : '${track?.artist ?? ''} · ${track?.album ?? ''}';
+        : track?.artist ?? '';
     final status = switch (player.status) {
       PlaybackStatus.buffering => 'Connecting…',
       PlaybackStatus.reconnecting => 'Reconnecting…',
@@ -565,89 +566,402 @@ class _NowPlayingStage extends ConsumerWidget {
       _ => station != null ? 'On air now' : 'Now playing',
     };
     final playing = player.status == PlaybackStatus.playing;
+    final notifier = ref.read(playerProvider.notifier);
+    final minutes = player.sleepTimerMinutes;
 
     return _StageShell(
       mode: mode,
       onTap: () => context.push('/now-playing'),
       semanticsLabel: '$status: $title',
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.35),
-                  blurRadius: 18,
-                  offset: const Offset(0, 8),
+          Row(
+            children: [
+              _Vinyl(
+                size: 84,
+                spinning: playing,
+                accent: _tone(modeHue(mode), 0.62),
+                label: station != null
+                    ? StationArtwork(station: station, size: 30, radius: 15)
+                    : track != null
+                    ? HangoutArtwork(
+                        seed: track.artworkSeed,
+                        size: 30,
+                        radius: 15,
+                        hasEmbeddedArt: track.hasEmbeddedArt,
+                      )
+                    : const SizedBox(width: 30, height: 30),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _ModeChip(
+                      leading: _EqualizerBars(active: playing),
+                      text: status,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.titleLarge?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.bodyMedium?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.78),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            child: station != null
-                ? StationArtwork(station: station, size: 88, radius: 18)
-                : track != null
-                ? HangoutArtwork(
-                    seed: track.artworkSeed,
-                    size: 88,
-                    radius: 18,
-                    hasEmbeddedArt: track.hasEmbeddedArt,
-                  )
-                : const SizedBox(width: 88, height: 88),
+              ),
+            ],
           ),
-          const SizedBox(width: HangoutSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _Eyebrow(
-                  text: status,
-                  leading: _EqualizerBars(active: playing),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: station != null
+                      ? const _LivePill()
+                      : (minutes != null
+                            ? _StageMeta(
+                                icon: Icons.bedtime_outlined,
+                                text: '$minutes min',
+                              )
+                            : const SizedBox.shrink()),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.titleLarge?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
+              ),
+              if (station == null)
+                _RoundIcon(
+                  icon: Icons.skip_previous_rounded,
+                  tooltip: 'Previous',
+                  onPressed: notifier.skipPrevious,
+                ),
+              const SizedBox(width: 10),
+              _PlayDisc(
+                icon: player.status == PlaybackStatus.error
+                    ? Icons.refresh_rounded
+                    : (player.isPlaying
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded),
+                tooltip: player.status == PlaybackStatus.error
+                    ? 'Retry'
+                    : (player.isPlaying ? 'Pause' : 'Play'),
+                onPressed: notifier.togglePlayPause,
+              ),
+              const SizedBox(width: 10),
+              if (station == null)
+                _RoundIcon(
+                  icon: Icons.skip_next_rounded,
+                  tooltip: 'Next',
+                  onPressed: notifier.skipNext,
+                ),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: _StageMeta(
+                    icon: Icons.open_in_full_rounded,
+                    text: 'Open',
+                    onTap: () => context.push('/now-playing'),
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.bodyMedium?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.78),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Black record with grooves and a round label; turns slowly while music
+/// plays (never under reduced motion or with ambient motion off).
+class _Vinyl extends ConsumerStatefulWidget {
+  const _Vinyl({
+    required this.size,
+    required this.spinning,
+    required this.accent,
+    required this.label,
+  });
+  final double size;
+  final bool spinning;
+  final Color accent;
+  final Widget label;
+
+  @override
+  ConsumerState<_Vinyl> createState() => _VinylState();
+}
+
+class _VinylState extends ConsumerState<_Vinyl>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 6),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_Vinyl old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  void _sync() {
+    final animate =
+        widget.spinning &&
+        ref.read(homeAmbientMotionProvider) &&
+        !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+    if (animate && !_ctrl.isAnimating) {
+      _ctrl.repeat();
+    } else if (!animate && _ctrl.isAnimating) {
+      _ctrl.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.size;
+    return ExcludeSemantics(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.35),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: RotationTransition(
+          turns: _ctrl,
+          child: SizedBox(
+            width: s,
+            height: s,
+            child: CustomPaint(
+              painter: _VinylPainter(accent: widget.accent),
+              child: Center(
+                child: ClipOval(
+                  child: SizedBox(
+                    width: s * 0.36,
+                    height: s * 0.36,
+                    child: FittedBox(fit: BoxFit.cover, child: widget.label),
                   ),
                 ),
-              ],
+              ),
             ),
           ),
-          const SizedBox(width: 8),
-          IconButton.filled(
-            iconSize: 32,
-            style: IconButton.styleFrom(
-              minimumSize: const Size(60, 60),
-              backgroundColor: Colors.white,
-              foregroundColor: const Color(0xFF14121D),
-            ),
-            tooltip: player.status == PlaybackStatus.error
-                ? 'Retry'
-                : (player.isPlaying ? 'Pause' : 'Play'),
-            onPressed: () =>
-                ref.read(playerProvider.notifier).togglePlayPause(),
-            icon: Icon(
-              player.status == PlaybackStatus.error
-                  ? Icons.refresh_rounded
-                  : (player.isPlaying
-                        ? Icons.pause_rounded
-                        : Icons.play_arrow_rounded),
+        ),
+      ),
+    );
+  }
+}
+
+class _VinylPainter extends CustomPainter {
+  _VinylPainter({required this.accent});
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+    canvas.drawCircle(c, r, Paint()..color = const Color(0xFF0E1018));
+    canvas.drawCircle(
+      c,
+      r - 1.5,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..color = accent.withValues(alpha: 0.85),
+    );
+    final groove = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8
+      ..color = Colors.white.withValues(alpha: 0.07);
+    for (var g = r * 0.28; g < r - 5; g += 3.2) {
+      canvas.drawCircle(c, g, groove);
+    }
+    // A soft sheen so the turn is visible.
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r * 0.72),
+      -2.4,
+      0.9,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * 0.3
+        ..color = Colors.white.withValues(alpha: 0.06),
+    );
+    canvas.drawCircle(c, r * 0.2, Paint()..color = accent);
+  }
+
+  @override
+  bool shouldRepaint(_VinylPainter old) => old.accent != accent;
+}
+
+class _ModeChip extends StatelessWidget {
+  const _ModeChip({required this.text, this.icon, this.leading});
+  final String text;
+  final IconData? icon;
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(HangoutRadii.pill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (leading != null)
+            leading!
+          else if (icon != null)
+            Icon(icon, size: 14, color: Colors.white),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Small icon + text at the ends of the control row (timer, song count,
+/// Radio, Open). Tappable when [onTap] is set; 48dp tall for touch.
+class _StageMeta extends StatelessWidget {
+  const _StageMeta({
+    super.key,
+    required this.icon,
+    required this.text,
+    this.onTap,
+  });
+  final IconData icon;
+  final String text;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final body = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: Colors.white.withValues(alpha: 0.85)),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.85),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (onTap == null) return body;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(HangoutRadii.pill),
+        onTap: onTap,
+        child: body,
+      ),
+    );
+  }
+}
+
+class _RoundIcon extends StatelessWidget {
+  const _RoundIcon({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      iconSize: 24,
+      color: Colors.white,
+      style: IconButton.styleFrom(minimumSize: const Size(44, 44)),
+      icon: Icon(icon),
+    );
+  }
+}
+
+class _PlayDisc extends StatelessWidget {
+  const _PlayDisc({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.buttonKey,
+  });
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final Key? buttonKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton.filled(
+      key: buttonKey,
+      tooltip: tooltip,
+      onPressed: onPressed,
+      iconSize: 30,
+      style: IconButton.styleFrom(
+        minimumSize: const Size(56, 56),
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF14121D),
+        disabledBackgroundColor: Colors.white.withValues(alpha: 0.35),
+      ),
+      icon: Icon(icon),
     );
   }
 }

@@ -126,8 +126,8 @@ class _HangoutAppState extends ConsumerState<HangoutApp> {
     return MaterialApp.router(
       title: 'Hangout',
       debugShowCheckedModeBanner: false,
-      theme: HangoutTheme.light(settings.palette),
-      darkTheme: HangoutTheme.dark(settings.palette),
+      theme: HangoutTheme.light(settings.effectivePalette),
+      darkTheme: HangoutTheme.dark(settings.effectivePalette),
       themeMode: settings.themeMode,
       routerConfig: router,
       builder: (context, child) {

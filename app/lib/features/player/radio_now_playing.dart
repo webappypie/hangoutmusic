@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/models/player_style.dart';
 import '../../core/state/hangout_providers.dart';
 import '../../core/state/radio_providers.dart';
 import '../../design_system/tokens.dart';
 import '../radio/station_widgets.dart';
+import 'now_playing_screen.dart' show showPlayerStyleSheet;
+import 'player_skins.dart';
 
 /// Full-screen player for a live internet-radio station.
 /// No seek bar: live streams have no timeline, and pretending otherwise misleads.
@@ -40,6 +43,9 @@ class RadioNowPlaying extends ConsumerWidget {
       _ => null,
     };
     final mbh = station.megabytesPerHour;
+    final style = ref.watch(
+      appSettingsProvider.select((s) => s.effectivePlayerStyle),
+    );
 
     return Scaffold(
       body: SafeArea(
@@ -80,6 +86,11 @@ class RadioNowPlaying extends ConsumerWidget {
                     ),
                   ),
                   IconButton(
+                    onPressed: () => showPlayerStyleSheet(context),
+                    tooltip: 'Player style',
+                    icon: const Icon(Icons.style_outlined),
+                  ),
+                  IconButton(
                     onPressed: () => showStationActions(context, ref, station),
                     tooltip: 'Station options',
                     icon: const Icon(Icons.more_vert_rounded),
@@ -87,27 +98,46 @@ class RadioNowPlaying extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: HangoutSpacing.lg),
-              Semantics(
-                image: true,
-                label: '${station.name} logo',
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(28),
-                    boxShadow: [
-                      BoxShadow(
-                        color: c.accentPrimary.withValues(alpha: 0.25),
-                        blurRadius: 40,
-                        offset: const Offset(0, 18),
-                      ),
-                    ],
+              if (style != PlayerStyle.classic)
+                SizedBox(
+                  width: art * PlayerSkin.aspect > size.width
+                      ? size.width - HangoutSpacing.lg * 2
+                      : art * PlayerSkin.aspect,
+                  child: PlayerSkin(
+                    style: style,
+                    title: station.name,
+                    subtitle: station.placeLabel,
+                    playing: player.status == PlaybackStatus.playing,
+                    progress: null,
+                    label: StationArtwork(
+                      station: station,
+                      size: 120,
+                      radius: 0,
+                    ),
                   ),
-                  child: StationArtwork(
-                    station: station,
-                    size: art,
-                    radius: 28,
+                )
+              else
+                Semantics(
+                  image: true,
+                  label: '${station.name} logo',
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(28),
+                      boxShadow: [
+                        BoxShadow(
+                          color: c.accentPrimary.withValues(alpha: 0.25),
+                          blurRadius: 40,
+                          offset: const Offset(0, 18),
+                        ),
+                      ],
+                    ),
+                    child: StationArtwork(
+                      station: station,
+                      size: art,
+                      radius: 28,
+                    ),
                   ),
                 ),
-              ),
               const SizedBox(height: HangoutSpacing.xl),
               Row(
                 children: [

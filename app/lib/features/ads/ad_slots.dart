@@ -20,6 +20,9 @@ class BannerAdSlot extends ConsumerStatefulWidget {
 class _BannerAdSlotState extends ConsumerState<BannerAdSlot> {
   bool _loaded = false;
   bool _failed = false;
+  // Keeps the same ad view when the frame gains its label on fill; a new
+  // view would re-request and lose the ad.
+  final _adKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +42,9 @@ class _BannerAdSlotState extends ConsumerState<BannerAdSlot> {
       loaded: _loaded,
       label: 'Advertisement',
       padding: widget.padding,
-      child: Center(child: ad),
+      child: Center(
+        child: KeyedSubtree(key: _adKey, child: ad),
+      ),
     );
   }
 }
@@ -59,6 +64,7 @@ class _NativeAdSlotState extends ConsumerState<NativeAdSlot>
     with AutomaticKeepAliveClientMixin {
   bool _loaded = false;
   bool _failed = false;
+  final _adKey = GlobalKey();
 
   // A filled native ad survives scrolling off-screen instead of being
   // destroyed and re-requested (which would waste requests and flicker).
@@ -88,7 +94,9 @@ class _NativeAdSlotState extends ConsumerState<NativeAdSlot>
       label: 'Sponsored',
       padding: widget.padding,
       card: true,
-      child: Center(child: ad),
+      child: Center(
+        child: KeyedSubtree(key: _adKey, child: ad),
+      ),
     );
   }
 }
@@ -110,31 +118,16 @@ class _AdFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final t = Theme.of(context).textTheme;
     // Before a fill the platform view stays laid out normally (an ad view
-    // that is clipped or zero-sized may never load) but without label or
-    // card: a native slot is ~1dp tall until filled (the SDK collapses it),
-    // a banner keeps its own height so the page does not jump on fill.
+    // that is clipped or zero-sized may never load) but without the card:
+    // a native slot is ~1dp tall until filled (the SDK collapses it), a
+    // banner keeps its own height so the page does not jump on fill. A slot
+    // that never fills collapses to nothing.
     if (!loaded) {
       return ExcludeSemantics(child: child);
     }
-    final body = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 2, bottom: 6),
-          child: Text(
-            label,
-            style: t.labelSmall?.copyWith(
-              color: c.textMuted,
-              letterSpacing: 0.4,
-            ),
-          ),
-        ),
-        child,
-      ],
-    );
+    // The ad creative carries its own ad mark; the card only frames it on
+    // a quiet grid so it reads as a separate, finished block.
     return Padding(
       padding:
           padding ??
@@ -144,19 +137,53 @@ class _AdFrame extends StatelessWidget {
             HangoutSpacing.md,
             0,
           ),
-      child: card
-          ? Container(
-              padding: const EdgeInsets.all(HangoutSpacing.sm),
-              decoration: BoxDecoration(
-                color: c.bgElevated,
-                borderRadius: BorderRadius.circular(HangoutRadii.md),
-                border: Border.all(color: c.borderSubtle),
+      child: Semantics(
+        container: true,
+        label: label,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(HangoutRadii.md),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: c.bgElevated,
+              borderRadius: BorderRadius.circular(HangoutRadii.md),
+              border: Border.all(color: c.borderSubtle),
+            ),
+            child: CustomPaint(
+              painter: _GridPainter(color: c.borderSubtle),
+              child: Padding(
+                padding: EdgeInsets.all(card ? 6 : 5),
+                child: child,
               ),
-              child: body,
-            )
-          : body,
+            ),
+          ),
+        ),
+      ),
     );
   }
+}
+
+/// Fine square grid behind an ad.
+class _GridPainter extends CustomPainter {
+  _GridPainter({required this.color});
+  final Color color;
+
+  static const _step = 14.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color.withValues(alpha: 0.7)
+      ..strokeWidth = 1;
+    for (var x = _step; x < size.width; x += _step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    }
+    for (var y = _step; y < size.height; y += _step) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GridPainter old) => old.color != color;
 }
 
 /// Places native ads between list rows: the first after [firstAfter] rows,

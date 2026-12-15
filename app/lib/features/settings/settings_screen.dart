@@ -79,7 +79,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.all(HangoutSpacing.md),
-                  child: _PalettePicker(selected: settings.palette),
+                  child: _PalettePicker(selected: settings.effectivePalette),
                 ),
                 SwitchListTile(
                   secondary: const Icon(Icons.motion_photos_off_outlined),
@@ -181,6 +181,18 @@ class SettingsScreen extends ConsumerWidget {
                       : () => ref
                             .read(libraryProvider.notifier)
                             .scanDeviceLibrary(),
+                ),
+                SwitchListTile(
+                  key: const Key('settings_hide_recordings'),
+                  secondary: const Icon(Icons.voice_over_off_outlined),
+                  title: const Text('Hide voice notes and recordings'),
+                  subtitle: const Text(
+                    'WhatsApp and WhatsApp Business audio, call and voice recordings. They stay on your phone.',
+                  ),
+                  value: settings.hideRecordings,
+                  onChanged: (v) => ref
+                      .read(appSettingsProvider.notifier)
+                      .setHideRecordings(v),
                 ),
                 ListTile(
                   leading: const Icon(Icons.location_off_outlined),
@@ -390,6 +402,7 @@ class _PalettePicker extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final premium = ref.watch(appSettingsProvider.select((s) => s.isPremium));
     return LayoutBuilder(
       builder: (context, constraints) {
         final columns = constraints.maxWidth > 520 ? 4 : 2;
@@ -404,12 +417,17 @@ class _PalettePicker extends ConsumerWidget {
               Semantics(
                 selected: p == selected,
                 button: true,
-                label: '${p.label} palette, ${p.description}',
+                label:
+                    '${p.label} palette, ${p.description}'
+                    '${p.premium && !premium ? ', Premium' : ''}',
                 excludeSemantics: true,
                 child: InkWell(
                   borderRadius: BorderRadius.circular(HangoutRadii.md),
-                  onTap: () =>
-                      ref.read(appSettingsProvider.notifier).setPalette(p),
+                  onTap: () {
+                    if (!ref.read(appSettingsProvider.notifier).setPalette(p)) {
+                      context.push('/premium');
+                    }
+                  },
                   child: Container(
                     width: width,
                     padding: const EdgeInsets.all(HangoutSpacing.sm),
@@ -454,6 +472,12 @@ class _PalettePicker extends ConsumerWidget {
                           Icon(
                             Icons.check_circle_rounded,
                             size: 18,
+                            color: (isDark ? p.dark : p.light).accentPrimary,
+                          )
+                        else if (p.premium && !premium)
+                          Icon(
+                            Icons.lock_rounded,
+                            size: 16,
                             color: (isDark ? p.dark : p.light).accentPrimary,
                           ),
                       ],

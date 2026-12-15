@@ -137,7 +137,7 @@ void main() {
       name: 'radio_monsoon_dark_medium',
       size: const Size(412, 915),
       palette: HangoutPalette.monsoon,
-      navigate: (_) => tester.tap(find.text('Radio')),
+      navigate: (_) => tester.tap(_navTab('Radio')),
     );
   });
 
@@ -178,3 +178,7 @@ void main() {
     );
   });
 }
+
+/// The bottom navigation tab with [label] (Home also has a "Radio" button).
+Finder _navTab(String label) =>
+    find.descendant(of: find.byType(NavigationBar), matching: find.text(label));

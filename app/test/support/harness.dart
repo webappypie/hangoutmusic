@@ -120,6 +120,9 @@ class FakePlaybackBridge extends PlaybackBridge {
   @override
   Future<void> setShuffle(bool enabled) async => calls.add('shuffle:$enabled');
   @override
+  Future<void> setVolume(double volume) async =>
+      calls.add('volume:${volume.toStringAsFixed(2)}');
+  @override
   Future<void> setRepeatMode(PlaybackRepeatMode mode) async =>
       calls.add('repeat:${mode.name}');
 }
@@ -207,7 +210,6 @@ PrefsStore onboardedStore({
   });
   return store;
 }
-
 
 /// Audio Studio without the native engine: no exports, analysis fails cleanly.
 class FakeStudioBridge extends StudioBridge {

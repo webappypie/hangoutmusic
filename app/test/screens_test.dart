@@ -131,8 +131,15 @@ void main() {
     offline.failCountries = true;
     await pumpApp(tester, source: offline);
     expect(tester.takeException(), isNull);
+    // The station lookup retries before it reports the error; let the
+    // retries run out in fake time.
+    final notice = find.textContaining('Radio needs a connection');
+    for (var i = 0; i < 60 && notice.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.pumpAndSettle();
     expect(find.textContaining('Radio needs a connection'), findsOneWidget);
-    await tester.tap(find.text('Radio'));
+    await tester.tap(_navTab('Radio'));
     await tester.pumpAndSettle();
     expect(find.text("Can't reach the station directory"), findsOneWidget);
   });
@@ -179,7 +186,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tester.tap(find.text('Radio'));
+    await tester.tap(_navTab('Radio'));
     await tester.pumpAndSettle();
     expect(find.text('On air in Maharashtra'), findsOneWidget);
     await tester.tap(find.text('Saved'));
@@ -287,7 +294,7 @@ void main() {
       (tester) async {
         await pumpApp(tester, size: const Size(360, 740), textScale: scale);
         expect(tester.takeException(), isNull);
-        await tester.tap(find.text('Radio'));
+        await tester.tap(_navTab('Radio'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         await tester.tap(find.text('Studio'));
@@ -302,3 +309,7 @@ void main() {
     );
   }
 }
+
+/// The bottom navigation tab with [label] (Home also has a "Radio" button).
+Finder _navTab(String label) =>
+    find.descendant(of: find.byType(NavigationBar), matching: find.text(label));

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unity_levelplay_mediation/unity_levelplay_mediation.dart';
 import 'package:wap_ads_levelplay/wap_ads_levelplay.dart';
 import 'package:wap_ads_sdk/wap_ads_sdk.dart';
 
@@ -38,6 +39,13 @@ class AdsService {
     if (_started || !enabled || !WapCentralConfig.hasKey) return;
     _started = true;
     try {
+      if (_testSuite) {
+        // Must be set before LevelPlay init (LevelPlay docs).
+        await LevelPlay.setMetaData({
+          'is_test_suite': ['enable'],
+        });
+        await LevelPlay.setAdaptersDebug(true);
+      }
       await WapAds.initialize(
         WapAdsOptions(
           appId: WapCentralConfig.appId,
@@ -49,6 +57,12 @@ class AdsService {
         customProviders: [LevelPlayAdProvider()],
       );
       ready.value = WapAds.isInitialized;
+      if (_testSuite && ready.value) {
+        // Give LevelPlay a moment to finish its own init before opening the suite.
+        Future<void>.delayed(const Duration(seconds: 6), () {
+          LevelPlay.launchTestSuite().catchError((_) {});
+        });
+      }
     } catch (_) {
       debugPrint('WAPCentral ads unavailable (slots hidden)');
     }
@@ -57,6 +71,11 @@ class AdsService {
   /// Device QA only: `--dart-define=HANGOUT_ADS_LOG=true` prints ad events
   /// (format, placement, network, failure reason) to logcat. Off in store builds.
   static const _logAds = bool.fromEnvironment('HANGOUT_ADS_LOG');
+
+  /// Device QA only: `--dart-define=HANGOUT_ADS_TEST_SUITE=true` opens the
+  /// LevelPlay Integration Test Suite after start (per-network test ads and
+  /// adapter status). Never set in store builds.
+  static const _testSuite = bool.fromEnvironment('HANGOUT_ADS_TEST_SUITE');
 
   static void _log(AdEvent e) => debugPrint(
     '[hangout-ads] ${e.type.name} ${e.format?.name ?? '-'} '

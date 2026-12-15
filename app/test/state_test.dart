@@ -477,8 +477,10 @@ void main() {
       expect(c2.read(libraryProvider).playlists.single.trackIds, ['trk_1']);
     });
 
-    test('audio studio clamps gains, resets and saves presets', () {
-      final c = ProviderContainer(overrides: testOverrides());
+    test('audio studio clamps gains, resets and saves presets (Premium)', () {
+      final store = PrefsStore.memory()
+        ..setJson('settings.v1', {'premium': true});
+      final c = ProviderContainer(overrides: testOverrides(store: store));
       addTearDown(c.dispose);
       final n = c.read(audioStudioProvider.notifier);
       n.setBandGain(0, 20);

@@ -6,12 +6,56 @@ import '../../core/state/hangout_providers.dart';
 import '../../design_system/tokens.dart';
 
 /// What Lifetime Premium actually unlocks. Kept in one place so every banner
-/// and the Premium page make the same, accurate promises.
-const premiumBenefits = [
-  (Icons.block_rounded, 'No sponsored promotions'),
-  (Icons.high_quality_rounded, 'Studio exports in lossless WAV and 256 kbps'),
-  (Icons.favorite_rounded, 'Support an independent, privacy-first app'),
+/// and the Premium page make the same, accurate promises. Sponsored
+/// promotions from Hangout itself are not ads and show for everyone.
+typedef PremiumPerk = ({
+  IconData icon,
+  String title,
+  String detail,
+  Color tint,
+});
+
+const premiumPerks = <PremiumPerk>[
+  (
+    icon: Icons.block_rounded,
+    title: 'No ads',
+    detail: 'Banner, in-list and full-screen ads are removed',
+    tint: Color(0xFFE3B341),
+  ),
+  (
+    icon: Icons.album_rounded,
+    title: 'Creative players',
+    detail: 'Turntable, Cassette, Vintage radio and Boombox',
+    tint: Color(0xFFEF9F27),
+  ),
+  (
+    icon: Icons.high_quality_rounded,
+    title: 'Lossless exports',
+    detail: 'Studio saves in WAV and 256 kbps',
+    tint: Color(0xFF60A5FA),
+  ),
+  (
+    icon: Icons.palette_outlined,
+    title: 'Premium themes',
+    detail: 'Gold, Vinyl and Neon',
+    tint: Color(0xFFFF3EA5),
+  ),
+  (
+    icon: Icons.bedtime_outlined,
+    title: 'Sleep timer extras',
+    detail: 'Fade-out, end of song and any length',
+    tint: Color(0xFF34D399),
+  ),
+  (
+    icon: Icons.equalizer_rounded,
+    title: 'Your own EQ presets',
+    detail: 'Save as many sound curves as you like',
+    tint: Color(0xFFA78BFA),
+  ),
 ];
+
+/// Short form for compact banners.
+final premiumBenefits = [for (final p in premiumPerks) (p.icon, p.title)];
 
 LinearGradient premiumGradient(HangoutColors c) => LinearGradient(
   begin: Alignment.topLeft,

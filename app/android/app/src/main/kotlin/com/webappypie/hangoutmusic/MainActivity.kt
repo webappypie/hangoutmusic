@@ -253,6 +253,11 @@ class MainActivity : FlutterActivity() {
                 }
                 "skipNext" -> { withController { it.seekToNextMediaItem() }; result.success(true) }
                 "skipPrevious" -> { withController { it.seekToPreviousMediaItem() }; result.success(true) }
+                "setVolume" -> {
+                    val v = (call.argument<Number>("volume")?.toFloat() ?: 1f).coerceIn(0f, 1f)
+                    withController { it.volume = v }
+                    result.success(true)
+                }
                 "setShuffle" -> {
                     val enabled = call.argument<Boolean>("enabled") ?: false
                     withController { it.shuffleModeEnabled = enabled }

@@ -28,7 +28,12 @@ Map<String, Object?> feed(List<Map<String, Object?>> items) => {
   'data': {'items': items, 'unreadCount': items.length},
 };
 
-Map<String, Object?> item(String id, {bool read = false, String category = 'SYSTEM', String? link}) => {
+Map<String, Object?> item(
+  String id, {
+  bool read = false,
+  String category = 'SYSTEM',
+  String? link,
+}) => {
   'id': id,
   'title': 'Title $id',
   'message': 'Hello **there**',
@@ -49,7 +54,9 @@ class FakeWap {
       requests.add(req);
       if (req.method == 'GET' && req.url.path.endsWith('/notifications')) {
         final b = body;
-        return b == null ? http.Response('down', 503) : http.Response(jsonEncode(b), 200);
+        return b == null
+            ? http.Response('down', 503)
+            : http.Response(jsonEncode(b), 200);
       }
       return http.Response('{"success":true}', 200);
     }),
@@ -66,18 +73,21 @@ ProviderContainer container(FakeWap wap, {PrefsStore? store}) {
 
 void main() {
   group('WapCentralClient', () {
-    test('sends identity headers, parses data.items, null when offline', () async {
-      final wap = FakeWap(feed([item('a')]));
-      final c = wap.client();
-      final list = await c.fetchNotifications('hg_1');
-      expect(list, hasLength(1));
-      final req = wap.requests.single;
-      expect(req.headers['X-App-Id'], WapCentralConfig.appId);
-      expect(req.headers['X-App-Key'], 'test_key');
-      expect(req.url.queryParameters['deviceId'], 'hg_1');
-      wap.body = null;
-      expect(await c.fetchNotifications('hg_1'), isNull);
-    });
+    test(
+      'sends identity headers, parses data.items, null when offline',
+      () async {
+        final wap = FakeWap(feed([item('a')]));
+        final c = wap.client();
+        final list = await c.fetchNotifications('hg_1');
+        expect(list, hasLength(1));
+        final req = wap.requests.single;
+        expect(req.headers['X-App-Id'], WapCentralConfig.appId);
+        expect(req.headers['X-App-Key'], 'test_key');
+        expect(req.url.queryParameters['deviceId'], 'hg_1');
+        wap.body = null;
+        expect(await c.fetchNotifications('hg_1'), isNull);
+      },
+    );
 
     test('without a key nothing is requested', () async {
       var calls = 0;
@@ -95,13 +105,16 @@ void main() {
 
     test('service status fails open on bad data and honours disabled', () async {
       Future<ServiceStatusData> status(String body, [int code = 200]) =>
-          WapCentralClient(httpClient: MockClient((_) async => http.Response(body, code)))
-              .checkServiceStatus();
+          WapCentralClient(
+            httpClient: MockClient((_) async => http.Response(body, code)),
+          ).checkServiceStatus();
       expect((await status('nope')).enabled, isTrue);
       expect((await status('{}', 500)).enabled, isTrue);
       // The live payload sends updatedAt as an object; it must not break parsing.
       expect(
-        (await status('{"success":true,"data":{"enabled":true,"updatedAt":{"_seconds":1}}}')).enabled,
+        (await status(
+          '{"success":true,"data":{"enabled":true,"updatedAt":{"_seconds":1}}}',
+        )).enabled,
         isTrue,
       );
       final off = await status(
@@ -122,51 +135,69 @@ void main() {
       expect(n.kind, NotificationKind.offer);
       expect(n.imageUrl, isNull, reason: 'only https images are kept');
       expect(HangoutNotification.fromWap({'id': ''}), isNull);
-      expect(NotificationKind.fromWap(category: 'FEATURE'), NotificationKind.update);
-      expect(NotificationKind.fromWap(category: 'MAINTENANCE'), NotificationKind.important);
+      expect(
+        NotificationKind.fromWap(category: 'FEATURE'),
+        NotificationKind.update,
+      );
+      expect(
+        NotificationKind.fromWap(category: 'MAINTENANCE'),
+        NotificationKind.important,
+      );
     });
 
-    test('sync merges, keeps local read state and mirrors it to WAPCentral', () async {
-      final wap = FakeWap(feed([item('a'), item('b', read: true)]));
-      final store = PrefsStore.memory();
-      final c = container(wap, store: store);
-      final center = c.read(notificationCenterProvider.notifier);
-      await center.sync();
-      expect(c.read(notificationCenterProvider).items, hasLength(2));
-      expect(c.read(unreadNotificationCountProvider), 1);
+    test(
+      'sync merges, keeps local read state and mirrors it to WAPCentral',
+      () async {
+        final wap = FakeWap(feed([item('a'), item('b', read: true)]));
+        final store = PrefsStore.memory();
+        final c = container(wap, store: store);
+        final center = c.read(notificationCenterProvider.notifier);
+        await center.sync();
+        expect(c.read(notificationCenterProvider).items, hasLength(2));
+        expect(c.read(unreadNotificationCountProvider), 1);
 
-      center.markRead('wap_a');
-      await Future<void>.delayed(Duration.zero);
-      expect(c.read(unreadNotificationCountProvider), 0);
-      expect(wap.requests.any((r) => r.url.path.endsWith('/notifications/a/read')), isTrue);
+        center.markRead('wap_a');
+        await Future<void>.delayed(Duration.zero);
+        expect(c.read(unreadNotificationCountProvider), 0);
+        expect(
+          wap.requests.any((r) => r.url.path.endsWith('/notifications/a/read')),
+          isTrue,
+        );
 
-      // Server still says unread: stays read locally and is re-sent.
-      wap.requests.clear();
-      await center.sync();
-      await Future<void>.delayed(Duration.zero);
-      expect(c.read(unreadNotificationCountProvider), 0);
-      expect(wap.requests.any((r) => r.url.path.endsWith('/notifications/a/read')), isTrue);
+        // Server still says unread: stays read locally and is re-sent.
+        wap.requests.clear();
+        await center.sync();
+        await Future<void>.delayed(Duration.zero);
+        expect(c.read(unreadNotificationCountProvider), 0);
+        expect(
+          wap.requests.any((r) => r.url.path.endsWith('/notifications/a/read')),
+          isTrue,
+        );
 
-      // Persisted across restarts.
-      final c2 = container(FakeWap(null), store: store);
-      expect(c2.read(notificationCenterProvider).items, hasLength(2));
-    });
+        // Persisted across restarts.
+        final c2 = container(FakeWap(null), store: store);
+        expect(c2.read(notificationCenterProvider).items, hasLength(2));
+      },
+    );
 
-    test('deleted notifications never come back from the feed; undo restores', () async {
-      final wap = FakeWap(feed([item('a'), item('b')]));
-      final c = container(wap);
-      final center = c.read(notificationCenterProvider.notifier);
-      await center.sync();
-      final a = center.byId('wap_a')!;
-      center.delete('wap_a');
-      await center.sync();
-      expect(center.byId('wap_a'), isNull);
-      center.restore(a);
-      expect(center.byId('wap_a'), isNotNull);
-      center.clearAll();
-      await center.sync();
-      expect(c.read(notificationCenterProvider).items, isEmpty);
-    });
+    test(
+      'deleted notifications never come back from the feed; undo restores',
+      () async {
+        final wap = FakeWap(feed([item('a'), item('b')]));
+        final c = container(wap);
+        final center = c.read(notificationCenterProvider.notifier);
+        await center.sync();
+        final a = center.byId('wap_a')!;
+        center.delete('wap_a');
+        await center.sync();
+        expect(center.byId('wap_a'), isNull);
+        center.restore(a);
+        expect(center.byId('wap_a'), isNotNull);
+        center.clearAll();
+        await center.sync();
+        expect(c.read(notificationCenterProvider).items, isEmpty);
+      },
+    );
 
     test('offline sync keeps what is there and flags the failure', () async {
       final wap = FakeWap(feed([item('a')]));
@@ -187,7 +218,9 @@ void main() {
     });
 
     test('filters', () {
-      final offer = HangoutNotification.fromWap(item('o', category: 'PROMOTION'))!;
+      final offer = HangoutNotification.fromWap(
+        item('o', category: 'PROMOTION'),
+      )!;
       final news = HangoutNotification.fromWap(item('n', read: true))!;
       expect(NotificationFilter.offers.matches(offer), isTrue);
       expect(NotificationFilter.updates.matches(offer), isFalse);
@@ -195,7 +228,10 @@ void main() {
     });
 
     test('links: https and known routes only', () {
-      expect(isOpenableLink('https://play.google.com/store/apps/details?id=x'), isTrue);
+      expect(
+        isOpenableLink('https://play.google.com/store/apps/details?id=x'),
+        isTrue,
+      );
       expect(isOpenableLink('hangout://studio'), isTrue);
       expect(isOpenableLink('/premium'), isTrue);
       expect(isOpenableLink('http://insecure.example'), isFalse);
@@ -206,7 +242,10 @@ void main() {
     test('relative times', () {
       final now = DateTime(2026, 12, 2, 12);
       expect(relativeTime(now, now: now), 'Just now');
-      expect(relativeTime(now.subtract(const Duration(minutes: 5)), now: now), '5m ago');
+      expect(
+        relativeTime(now.subtract(const Duration(minutes: 5)), now: now),
+        '5m ago',
+      );
       expect(relativeTime(DateTime(2026, 12, 1, 9), now: now), 'Yesterday');
       expect(relativeTime(DateTime(2026, 10, 3), now: now), '3 Oct');
     });
@@ -220,7 +259,8 @@ void main() {
       'title': 'Unlock Scientific Functions',
       'description': 'Upgrade to Pie Calc Pro',
       'ctaText': 'Get 50% Off',
-      'storeUrl': 'https://play.google.com/store/apps/details?id=com.webappypie.calc',
+      'storeUrl':
+          'https://play.google.com/store/apps/details?id=com.webappypie.calc',
       'sponsorLabel': 'Sponsored',
       'cacheTtlSeconds': 21600,
       'signature': 'x',
@@ -228,7 +268,11 @@ void main() {
 
     ProviderContainer withPromo(PromotionService s, {bool premium = false}) {
       final store = PrefsStore.memory();
-      if (premium) store.setJson('settings.v1', {'premium': true, 'onboardingComplete': true});
+      if (premium)
+        store.setJson('settings.v1', {
+          'premium': true,
+          'onboardingComplete': true,
+        });
       final c = ProviderContainer(
         overrides: [
           ...testOverrides(store: store),
@@ -251,16 +295,21 @@ void main() {
       expect(c.read(activePromotionProvider), isNull);
     });
 
-    test('Premium hides sponsored promotions', () {
+    test('sponsored promotions show to Premium users too', () {
       final s = PromotionService(enabled: false)..current.value = payload();
-      expect(withPromo(s, premium: true).read(activePromotionProvider), isNull);
+      expect(
+        withPromo(s, premium: true).read(activePromotionProvider)?.campaignId,
+        'camp_01',
+      );
     });
 
     testWidgets('card shows the sponsor label, title and CTA', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: ThemeData(extensions: const [HangoutColors.dark]),
-          home: Scaffold(body: PromotionCard(promo: payload(), onOpen: (_) {})),
+          home: Scaffold(
+            body: PromotionCard(promo: payload(), onOpen: (_) {}),
+          ),
         ),
       );
       expect(find.text('Sponsored'), findsOneWidget);
@@ -327,11 +376,18 @@ void main() {
   });
 
   group('Screens', () {
-    testWidgets('animated splash shows the brand, then reveals the app', (tester) async {
-      final c = ProviderContainer(overrides: testOverrides(store: onboardedStore()));
+    testWidgets('animated splash shows the brand, then reveals the app', (
+      tester,
+    ) async {
+      final c = ProviderContainer(
+        overrides: testOverrides(store: onboardedStore()),
+      );
       addTearDown(c.dispose);
       await tester.pumpWidget(
-        UncontrolledProviderScope(container: c, child: const HangoutApp(showSplash: true)),
+        UncontrolledProviderScope(
+          container: c,
+          child: const HangoutApp(showSplash: true),
+        ),
       );
       await tester.pump(const Duration(milliseconds: 1500));
       expect(find.text('Hangout'), findsOneWidget);
@@ -341,7 +397,9 @@ void main() {
       expect(find.byKey(const Key('home_settings')), findsOneWidget);
     });
 
-    testWidgets('bell shows unread count and opens the Notification Center', (tester) async {
+    testWidgets('bell shows unread count and opens the Notification Center', (
+      tester,
+    ) async {
       final store = onboardedStore();
       store.setJson('notifications.v1', [
         HangoutNotification.fromWap(item('a'))!.toJson(),
@@ -349,7 +407,9 @@ void main() {
       ]);
       final c = ProviderContainer(overrides: testOverrides(store: store));
       addTearDown(c.dispose);
-      await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const HangoutApp()));
+      await tester.pumpWidget(
+        UncontrolledProviderScope(container: c, child: const HangoutApp()),
+      );
       await tester.pumpAndSettle();
       expect(find.byTooltip('Notifications, 2 unread'), findsOneWidget);
       await tester.tap(find.byKey(const Key('home_notifications')));
@@ -365,31 +425,53 @@ void main() {
       expect(c.read(unreadNotificationCountProvider), 1);
     });
 
-    testWidgets('Home has the Premium banner; Studio tab lists tools', (tester) async {
-      final c = ProviderContainer(overrides: testOverrides(store: onboardedStore()));
+    testWidgets('Home has the Premium banner; Studio tab lists tools', (
+      tester,
+    ) async {
+      final c = ProviderContainer(
+        overrides: testOverrides(store: onboardedStore()),
+      );
       addTearDown(c.dispose);
-      await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const HangoutApp()));
+      await tester.pumpWidget(
+        UncontrolledProviderScope(container: c, child: const HangoutApp()),
+      );
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.byKey(const Key('home_premium_banner')),
         400,
         scrollable: find
-            .descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable))
+            .descendant(
+              of: find.byType(CustomScrollView),
+              matching: find.byType(Scrollable),
+            )
             .first,
       );
       expect(find.byKey(const Key('home_premium_banner')), findsOneWidget);
       await tester.tap(find.text('Studio'));
       await tester.pumpAndSettle();
-      for (final label in ['Trim', 'Cut out', 'Split', 'Merge', 'Mix', 'Fade & volume']) {
+      for (final label in [
+        'Trim',
+        'Cut out',
+        'Split',
+        'Merge',
+        'Mix',
+        'Fade & volume',
+      ]) {
         expect(find.text(label), findsOneWidget);
       }
       expect(find.byKey(const Key('studio_sound_eq')), findsOneWidget);
     });
 
-    testWidgets('trim editor loads a waveform and offers export', (tester) async {
-      final c = ProviderContainer(overrides: testOverrides(store: onboardedStore()));
+    testWidgets('trim editor loads a waveform and offers export', (
+      tester,
+    ) async {
+      final c = ProviderContainer(
+        overrides: testOverrides(store: onboardedStore()),
+      );
       addTearDown(c.dispose);
-      await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const HangoutApp()));
+      await tester.pumpWidget(
+        UncontrolledProviderScope(container: c, child: const HangoutApp()),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Studio'));
       await tester.pumpAndSettle();
@@ -410,7 +492,8 @@ class _ScriptedGateway implements BillingGateway {
   @override
   Future<String?> lifetimePrice() async => '₹299.00';
   @override
-  Future<PremiumPurchaseState> purchaseLifetime() async => PremiumPurchaseState.purchased;
+  Future<PremiumPurchaseState> purchaseLifetime() async =>
+      PremiumPurchaseState.purchased;
   @override
   Future<PremiumPurchaseState> queryEntitlement() async => entitlement;
   @override

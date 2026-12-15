@@ -190,6 +190,17 @@ class PlaybackBridge {
     }
   }
 
+  /// 0.0 to 1.0 on the player itself (not the phone's media volume).
+  Future<void> setVolume(double volume) async {
+    try {
+      await _channel.invokeMethod<bool>('setVolume', {
+        'volume': volume.clamp(0.0, 1.0),
+      });
+    } on MissingPluginException {
+      // No-op in non-Android test environments.
+    }
+  }
+
   Future<void> setShuffle(bool enabled) async {
     try {
       await _channel.invokeMethod<bool>('setShuffle', {'enabled': enabled});

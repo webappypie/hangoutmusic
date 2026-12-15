@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/eq_defaults.dart';
 import '../models/music_models.dart';
+import '../models/player_style.dart';
+import '../library/recording_filter.dart';
 import '../persistence/prefs_store.dart';
 import '../platform/android_bridges.dart';
 import '../radio/radio_models.dart';
@@ -41,6 +43,8 @@ class AppSettingsState {
     this.gaplessPlayback = true,
     this.pauseOnUnplug = true,
     this.usageAnalytics = true,
+    this.hideRecordings = true,
+    this.playerStyle = PlayerStyle.classic,
   });
 
   final ThemeMode themeMode;
@@ -57,7 +61,22 @@ class AppSettingsState {
   /// Anonymous usage statistics (Google Analytics for Firebase). Opt-out.
   final bool usageAnalytics;
 
+  /// Hide voice notes, call/voice recordings and chat-app audio from the
+  /// library (they stay on the phone). On by default.
+  final bool hideRecordings;
+
+  /// Chosen Now Playing look (Premium styles need Premium).
+  final PlayerStyle playerStyle;
+
+  PlayerStyle get effectivePlayerStyle =>
+      playerStyle.premium && !isPremium ? PlayerStyle.classic : playerStyle;
+
   bool get isPremium => premiumState == PremiumPurchaseState.purchased;
+
+  /// The palette actually drawn: a Premium theme falls back to Midnight if
+  /// Premium is no longer owned (refund, other account).
+  HangoutPalette get effectivePalette =>
+      palette.premium && !isPremium ? HangoutPalette.midnight : palette;
 
   AppSettingsState copyWith({
     ThemeMode? themeMode,
@@ -71,6 +90,8 @@ class AppSettingsState {
     bool? gaplessPlayback,
     bool? pauseOnUnplug,
     bool? usageAnalytics,
+    bool? hideRecordings,
+    PlayerStyle? playerStyle,
   }) {
     return AppSettingsState(
       themeMode: themeMode ?? this.themeMode,
@@ -85,6 +106,8 @@ class AppSettingsState {
       gaplessPlayback: gaplessPlayback ?? this.gaplessPlayback,
       pauseOnUnplug: pauseOnUnplug ?? this.pauseOnUnplug,
       usageAnalytics: usageAnalytics ?? this.usageAnalytics,
+      hideRecordings: hideRecordings ?? this.hideRecordings,
+      playerStyle: playerStyle ?? this.playerStyle,
     );
   }
 }
@@ -116,6 +139,11 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
       gaplessPlayback: json['gaplessPlayback'] != false,
       pauseOnUnplug: json['pauseOnUnplug'] != false,
       usageAnalytics: json['usageAnalytics'] != false,
+      hideRecordings: json['hideRecordings'] != false,
+      playerStyle: PlayerStyle.values.firstWhere(
+        (p) => p.name == json['playerStyle'],
+        orElse: () => PlayerStyle.classic,
+      ),
       // Cached Play entitlement; re-verified with Play by refreshEntitlement().
       premiumState: json['premium'] == true
           ? PremiumPurchaseState.purchased
@@ -131,6 +159,8 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
     'gaplessPlayback': state.gaplessPlayback,
     'pauseOnUnplug': state.pauseOnUnplug,
     'usageAnalytics': state.usageAnalytics,
+    'hideRecordings': state.hideRecordings,
+    'playerStyle': state.playerStyle.name,
     'premium': state.isPremium,
   });
 
@@ -140,8 +170,14 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
   }
 
   void setThemeMode(ThemeMode mode) => _update(state.copyWith(themeMode: mode));
-  void setPalette(HangoutPalette palette) =>
-      _update(state.copyWith(palette: palette));
+
+  /// False (and nothing changes) for a Premium theme without Premium.
+  bool setPalette(HangoutPalette palette) {
+    if (palette.premium && !state.isPremium) return false;
+    _update(state.copyWith(palette: palette));
+    return true;
+  }
+
   void setReducedMotion(bool value) =>
       _update(state.copyWith(reducedMotion: value));
   void completeOnboarding(MediaPermissionState permission) => _update(
@@ -159,6 +195,16 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
       _update(state.copyWith(pauseOnUnplug: value));
   void setUsageAnalytics(bool value) =>
       _update(state.copyWith(usageAnalytics: value));
+
+  /// False (and nothing changes) for a Premium style without Premium.
+  bool setPlayerStyle(PlayerStyle style) {
+    if (style.premium && !state.isPremium) return false;
+    _update(state.copyWith(playerStyle: style));
+    return true;
+  }
+
+  void setHideRecordings(bool value) =>
+      _update(state.copyWith(hideRecordings: value));
 
   /// Purchases go through Google Play Billing only. Without a gateway (tests,
   /// non-Play builds) the honest answer is "unavailable": Premium is never
@@ -294,8 +340,21 @@ class LibraryState {
 class LibraryNotifier extends Notifier<LibraryState> {
   static const _key = 'library.user.v1';
 
+  /// Every scanned track; [LibraryState.tracks] is this minus hidden
+  /// recordings, so turning the setting off needs no rescan.
+  List<Track> _all = const [];
+
+  List<Track> _visible(List<Track> all) =>
+      ref.read(appSettingsProvider).hideRecordings
+      ? all.where((t) => !isPersonalRecording(t)).toList()
+      : all;
+
   @override
   LibraryState build() {
+    ref.listen(
+      appSettingsProvider.select((s) => s.hideRecordings),
+      (_, _) => state = state.copyWith(tracks: _visible(_all)),
+    );
     final json = ref.read(prefsStoreProvider).getJson(_key);
     if (json is! Map) {
       return const LibraryState(tracks: [], favoriteIds: {}, playlists: []);
@@ -342,7 +401,10 @@ class LibraryNotifier extends Notifier<LibraryState> {
   });
 
   /// Replaces tracks (used by the MediaStore scan and by tests).
-  void setTracks(List<Track> tracks) => state = state.copyWith(tracks: tracks);
+  void setTracks(List<Track> tracks) {
+    _all = tracks;
+    state = state.copyWith(tracks: _visible(tracks));
+  }
 
   void toggleFavorite(String trackId) {
     final next = Set<String>.from(state.favoriteIds);
@@ -382,9 +444,9 @@ class LibraryNotifier extends Notifier<LibraryState> {
     settings.setLibraryLoadState(LibraryLoadState.loading);
     try {
       final scanned = await bridge.scanMediaStore();
-      state = state.copyWith(tracks: scanned);
+      setTracks(scanned);
       settings.setLibraryLoadState(
-        scanned.isEmpty ? LibraryLoadState.empty : LibraryLoadState.ready,
+        state.tracks.isEmpty ? LibraryLoadState.empty : LibraryLoadState.ready,
       );
     } catch (_) {
       settings.setLibraryLoadState(LibraryLoadState.error);
@@ -466,6 +528,8 @@ class PlayerState {
     this.repeatMode = PlaybackRepeatMode.off,
     this.sleepTimerMinutes,
     this.sleepTimerEndsAt,
+    this.sleepAfterTrack = false,
+    this.sleepFadeOut = false,
     this.station,
     this.status = PlaybackStatus.idle,
     this.liveTitle,
@@ -480,6 +544,14 @@ class PlayerState {
   final PlaybackRepeatMode repeatMode;
   final int? sleepTimerMinutes;
   final DateTime? sleepTimerEndsAt;
+
+  /// Premium: stop when the current song ends.
+  final bool sleepAfterTrack;
+
+  /// Premium: lower the volume over the last 30 s before the timer stops.
+  final bool sleepFadeOut;
+
+  bool get hasSleepTimer => sleepTimerEndsAt != null || sleepAfterTrack;
 
   /// Set while a live station is the active source.
   final RadioStation? station;
@@ -516,6 +588,8 @@ class PlayerState {
     PlaybackRepeatMode? repeatMode,
     int? sleepTimerMinutes,
     DateTime? sleepTimerEndsAt,
+    bool? sleepAfterTrack,
+    bool? sleepFadeOut,
     bool clearSleepTimer = false,
     RadioStation? station,
     bool clearStation = false,
@@ -538,6 +612,12 @@ class PlayerState {
       sleepTimerEndsAt: clearSleepTimer
           ? null
           : (sleepTimerEndsAt ?? this.sleepTimerEndsAt),
+      sleepAfterTrack: clearSleepTimer
+          ? false
+          : (sleepAfterTrack ?? this.sleepAfterTrack),
+      sleepFadeOut: clearSleepTimer
+          ? false
+          : (sleepFadeOut ?? this.sleepFadeOut),
       station: clearStation ? null : (station ?? this.station),
       status: status ?? this.status,
       liveTitle: clearLiveTitle ? null : (liveTitle ?? this.liveTitle),
@@ -573,6 +653,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
     ref.onDispose(() {
       _ticker?.cancel();
       _sleepTimer?.cancel();
+      _fadeTimer?.cancel();
       _retryTimer?.cancel();
       _events?.cancel();
     });
@@ -633,6 +714,17 @@ class PlayerNotifier extends Notifier<PlayerState> {
     if (e.mediaId != null) {
       final found = state.queue.indexWhere((t) => t.id == e.mediaId);
       if (found >= 0) idx = found;
+    }
+    if (state.sleepAfterTrack && idx != state.currentIndex && e.isPlaying) {
+      // The song the user chose to end on has finished: stop here.
+      _bridge.pause();
+      state = state.copyWith(
+        currentIndex: idx,
+        isPlaying: false,
+        status: PlaybackStatus.paused,
+        clearSleepTimer: true,
+      );
+      return;
     }
     state = state.copyWith(
       currentIndex: idx,
@@ -890,22 +982,72 @@ class PlayerNotifier extends Notifier<PlayerState> {
     );
   }
 
-  /// A real timer: pauses playback when it fires.
-  void setSleepTimer(int? minutes) {
-    _sleepTimer?.cancel();
+  Timer? _fadeTimer;
+  static const sleepFadeLength = Duration(seconds: 30);
+
+  /// A real timer: pauses playback when it fires. With [fadeOut] (Premium)
+  /// the volume eases down over the last 30 seconds first.
+  void setSleepTimer(int? minutes, {bool fadeOut = false}) {
+    _cancelSleep();
     if (minutes == null) {
       state = state.copyWith(clearSleepTimer: true);
       return;
     }
-    final endsAt = DateTime.now().add(Duration(minutes: minutes));
-    state = state.copyWith(
-      sleepTimerMinutes: minutes,
-      sleepTimerEndsAt: endsAt,
+    final total = Duration(minutes: minutes);
+    state = state
+        .copyWith(clearSleepTimer: true)
+        .copyWith(
+          sleepTimerMinutes: minutes,
+          sleepTimerEndsAt: DateTime.now().add(total),
+          sleepFadeOut: fadeOut,
+        );
+    if (fadeOut && total > sleepFadeLength) {
+      _sleepTimer = Timer(total - sleepFadeLength, _startFade);
+    } else {
+      _sleepTimer = Timer(total, _sleepNow);
+    }
+  }
+
+  /// Premium: stop when the song playing now ends.
+  void setSleepAfterCurrentTrack() {
+    _cancelSleep();
+    state = state
+        .copyWith(clearSleepTimer: true)
+        .copyWith(sleepAfterTrack: true);
+  }
+
+  void _startFade() {
+    const steps = 30;
+    var step = 0;
+    _fadeTimer = Timer.periodic(
+      Duration(milliseconds: sleepFadeLength.inMilliseconds ~/ steps),
+      (t) {
+        step++;
+        _bridge.setVolume(1 - step / steps);
+        if (step >= steps) {
+          t.cancel();
+          _sleepNow();
+        }
+      },
     );
-    _sleepTimer = Timer(Duration(minutes: minutes), () {
-      if (state.isPlaying) togglePlayPause();
-      state = state.copyWith(clearSleepTimer: true);
+  }
+
+  void _sleepNow() {
+    if (state.isPlaying) togglePlayPause();
+    _fadeTimer?.cancel();
+    // Restore full volume for the next time the user presses play.
+    Future<void>.delayed(const Duration(milliseconds: 400), () {
+      _bridge.setVolume(1);
     });
+    state = state.copyWith(clearSleepTimer: true);
+  }
+
+  void _cancelSleep() {
+    _sleepTimer?.cancel();
+    if (_fadeTimer?.isActive ?? false) {
+      _fadeTimer?.cancel();
+      _bridge.setVolume(1);
+    }
   }
 }
 
@@ -961,8 +1103,42 @@ class AudioStudioState {
 class AudioStudioNotifier extends Notifier<AudioStudioState> {
   final AudioEffectsBridge _bridge = AudioEffectsBridge();
 
+  static const _presetsKey = 'eq.presets.v1';
+
   @override
-  AudioStudioState build() => const AudioStudioState();
+  AudioStudioState build() {
+    final saved = ref.read(prefsStoreProvider).getJson(_presetsKey);
+    final custom = saved is List
+        ? saved
+              .whereType<Map>()
+              .map(
+                (m) => EqPreset(
+                  id: '${m['id']}',
+                  name: '${m['name']}',
+                  bandsDb: (m['bands'] as List? ?? const [])
+                      .map((e) => (e as num).toDouble())
+                      .toList(),
+                  isCustom: true,
+                ),
+              )
+              .where((p) => p.bandsDb.length == 10)
+              .toList()
+        : const <EqPreset>[];
+    return AudioStudioState(presets: [...EqDefaults.presets, ...custom]);
+  }
+
+  void _persistPresets() => ref.read(prefsStoreProvider).setJson(_presetsKey, [
+    for (final p in state.presets.where((p) => p.isCustom))
+      {'id': p.id, 'name': p.name, 'bands': p.bandsDb},
+  ]);
+
+  void deleteCustomPreset(String id) {
+    state = state.copyWith(
+      presets: state.presets.where((p) => p.id != id || !p.isCustom).toList(),
+      activePresetId: state.activePresetId == id ? 'custom' : null,
+    );
+    _persistPresets();
+  }
 
   void toggleEq(bool enabled) {
     state = state.copyWith(eqEnabled: enabled);
@@ -1021,9 +1197,11 @@ class AudioStudioNotifier extends Notifier<AudioStudioState> {
     _bridge.setVirtualizer(false);
   }
 
+  /// Premium: save the current curve as a named preset (kept on the phone).
   void saveCustomPreset(String name) {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
+    if (!ref.read(appSettingsProvider).isPremium) return;
     final created = EqPreset(
       id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
       name: trimmed,
@@ -1034,6 +1212,7 @@ class AudioStudioNotifier extends Notifier<AudioStudioState> {
       presets: [...state.presets, created],
       activePresetId: created.id,
     );
+    _persistPresets();
   }
 }
 

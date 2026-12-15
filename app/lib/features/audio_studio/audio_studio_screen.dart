@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/data/eq_defaults.dart';
+import '../../core/models/music_models.dart';
 import '../../core/state/hangout_providers.dart';
 import '../../design_system/components/hangout_artwork.dart';
 import '../../design_system/components/hangout_widgets.dart';
@@ -203,12 +205,17 @@ class _AudioStudioScreenState extends ConsumerState<AudioStudioScreen> {
               runSpacing: 8,
               children: [
                 for (final preset in studio.presets)
-                  HangoutPillChip(
-                    label: preset.name,
-                    selected: studio.activePresetId == preset.id,
-                    onTap: () => ref
-                        .read(audioStudioProvider.notifier)
-                        .selectPreset(preset),
+                  GestureDetector(
+                    onLongPress: preset.isCustom
+                        ? () => _confirmDelete(context, ref, preset)
+                        : null,
+                    child: HangoutPillChip(
+                      label: preset.name,
+                      selected: studio.activePresetId == preset.id,
+                      onTap: () => ref
+                          .read(audioStudioProvider.notifier)
+                          .selectPreset(preset),
+                    ),
                   ),
               ],
             ),
@@ -266,9 +273,17 @@ class _AudioStudioScreenState extends ConsumerState<AudioStudioScreen> {
                 const SizedBox(width: HangoutSpacing.sm),
                 Expanded(
                   child: HangoutPrimaryButton(
+                    key: const Key('eq_save_preset'),
                     label: 'Save Preset',
-                    icon: Icons.check_rounded,
-                    onPressed: () => _showSavePresetDialog(context, ref),
+                    icon:
+                        ref.watch(
+                          appSettingsProvider.select((s) => s.isPremium),
+                        )
+                        ? Icons.check_rounded
+                        : Icons.lock_rounded,
+                    onPressed: () => ref.read(appSettingsProvider).isPremium
+                        ? _showSavePresetDialog(context, ref)
+                        : context.push('/premium'),
                   ),
                 ),
               ],
@@ -323,6 +338,30 @@ class _AudioStudioScreenState extends ConsumerState<AudioStudioScreen> {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  void _confirmDelete(BuildContext context, WidgetRef ref, EqPreset preset) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Delete "${preset.name}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              ref
+                  .read(audioStudioProvider.notifier)
+                  .deleteCustomPreset(preset.id);
+              Navigator.pop(ctx);
+            },
+            child: const Text('Delete'),
+          ),
         ],
       ),
     );

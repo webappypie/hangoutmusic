@@ -130,6 +130,18 @@ class _PlayerSkinState extends ConsumerState<PlayerSkin>
     );
   }
 
+  /// Artwork stretched to cover the whole round label, whatever size the
+  /// artwork widget draws itself at (station logos are fixed-size).
+  static Widget _fill(Widget? label, Color fallback) => label == null
+      ? ColoredBox(color: fallback)
+      : SizedBox.expand(
+          child: FittedBox(
+            fit: BoxFit.cover,
+            clipBehavior: Clip.hardEdge,
+            child: label,
+          ),
+        );
+
   /// Free: the album art printed on a CD that turns while it plays.
   Widget _cd(Size size, double t) {
     final d = size.height * 0.88;
@@ -148,9 +160,7 @@ class _PlayerSkinState extends ConsumerState<PlayerSkin>
                 child: Transform.rotate(
                   angle: t * 2 * math.pi * 2,
                   child: ClipOval(
-                    child:
-                        widget.label ??
-                        const ColoredBox(color: Color(0xFF534AB7)),
+                    child: _fill(widget.label, const Color(0xFF534AB7)),
                   ),
                 ),
               ),
@@ -187,7 +197,7 @@ class _PlayerSkinState extends ConsumerState<PlayerSkin>
           child: Transform.rotate(
             angle: t * 2 * math.pi * 3,
             child: ClipOval(
-              child: widget.label ?? const ColoredBox(color: Color(0xFFD4537E)),
+              child: _fill(widget.label, const Color(0xFFD4537E)),
             ),
           ),
         ),

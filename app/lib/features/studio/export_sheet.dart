@@ -3,12 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/ads/ads_service.dart';
 
-import 'package:go_router/go_router.dart';
-
 import '../../core/state/hangout_providers.dart';
 import '../../core/studio/studio_bridge.dart';
 import '../../core/studio/studio_providers.dart';
 import '../../design_system/tokens.dart';
+import '../premium/unlock_sheet.dart';
 
 /// Export options → progress → result actions (play, save, save as, share).
 Future<void> showExportSheet(BuildContext context, RenderRequest request) {
@@ -73,6 +72,11 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
         },
       );
       await ref.read(studioExportsProvider.notifier).refresh();
+      final lossless = _format == StudioFormat.wav || _kbps >= 256;
+      if (lossless) {
+        // Spends an ad-earned credit (Premium has none to spend).
+        ref.read(appSettingsProvider.notifier).consumeExportCredit();
+      }
       if (mounted) {
         setState(() {
           _result = out;
@@ -140,11 +144,14 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
   Widget _options(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final premium = ref.watch(appSettingsProvider.select((s) => s.isPremium));
+    // Premium, or a lossless export earned with a rewarded ad.
+    final premium = ref.watch(
+      appSettingsProvider.select((s) => s.losslessExport),
+    );
 
     void needPremium() {
-      Navigator.of(context).pop();
-      context.push('/premium');
+      // Stays open: after an ad the user picks WAV / 256 kbps right here.
+      showUnlockSheet(context, UnlockOffer.export);
     }
 
     return Column(

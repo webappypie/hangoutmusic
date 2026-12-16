@@ -13,6 +13,7 @@ import '../../core/state/hangout_providers.dart';
 import '../../core/state/radio_providers.dart';
 import '../../design_system/components/hangout_artwork.dart';
 import '../../design_system/tokens.dart';
+import '../premium/ad_free_hour.dart';
 import '../radio/location_sheet.dart';
 import '../radio/station_widgets.dart';
 
@@ -106,12 +107,17 @@ class _TopBar extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(greetingFor(now), style: t.headlineMedium),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(greetingFor(now), style: t.headlineMedium),
+                ),
                 const SizedBox(height: 6),
                 _LocationChip(loc: loc),
               ],
             ),
           ),
+          const AdFreeHourPill(),
           const _BellButton(),
           IconButton(
             key: const Key('home_settings'),
@@ -879,21 +885,26 @@ class _StageMeta extends StatelessWidget {
     final body = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 48),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 16, color: Colors.white.withValues(alpha: 0.85)),
-            const SizedBox(width: 5),
+            const SizedBox(width: 4),
+            // Shrinks a little on narrow phones or large text instead of
+            // cutting "12 songs" to "12 so…".
             Flexible(
-              child: Text(
-                text,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.85),
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),

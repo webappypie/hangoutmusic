@@ -156,17 +156,17 @@ class HangoutColors extends ThemeExtension<HangoutColors> {
 enum HangoutPalette {
   midnight('Midnight', 'Violet after dark'),
   aurora('Aurora', 'Teal northern light'),
-  ember('Ember', 'Warm dusk coral'),
-  monsoon('Monsoon', 'Deep rain blue'),
+  ember('Ember', 'Warm dusk coral', premium: true),
+  monsoon('Monsoon', 'Deep rain blue', premium: true),
   gold('Gold', 'Black and gold record', premium: true),
-  vinyl('Vinyl', 'Warm retro cream', premium: true),
   neon('Neon', 'Electric pink and cyan', premium: true);
 
   const HangoutPalette(this.label, this.description, {this.premium = false});
   final String label;
   final String description;
 
-  /// Premium-only themes; the four originals stay free.
+  /// Premium-only themes. Midnight and Aurora are free; Ember, Monsoon,
+  /// Gold and Neon are Premium. Every theme has a light and a dark version.
   final bool premium;
 
   HangoutColors get dark => switch (this) {
@@ -243,24 +243,6 @@ enum HangoutPalette {
       warning: Color(0xFFFBBF24),
       error: Color(0xFFF87171),
       navBarBg: Color(0xFF0E0B08),
-    ),
-    HangoutPalette.vinyl => const HangoutColors(
-      bgBase: Color(0xFF14100D),
-      bgElevated: Color(0xFF1D1814),
-      bgSurface: Color(0xFF27201A),
-      bgSurfaceHighlight: Color(0xFF342A22),
-      borderSubtle: Color(0xFF362C23),
-      accentPrimary: Color(0xFFE0784A),
-      accentSecondary: Color(0xFFEFA07A),
-      accentSoft: Color(0xFF3B2519),
-      onAccent: Color(0xFF1F0E06),
-      textPrimary: Color(0xFFF6EDE2),
-      textSecondary: Color(0xFFC9B8A6),
-      textMuted: Color(0xFF948372),
-      success: Color(0xFF6EE7B7),
-      warning: Color(0xFFFCD34D),
-      error: Color(0xFFFB7185),
-      navBarBg: Color(0xFF17120F),
     ),
     HangoutPalette.neon => const HangoutColors(
       bgBase: Color(0xFF07060F),
@@ -360,25 +342,6 @@ enum HangoutPalette {
       error: Color(0xFFDC2626),
       navBarBg: Color(0xFFFFFFFF),
       live: Color(0xFFD92D3A),
-    ),
-    HangoutPalette.vinyl => const HangoutColors(
-      bgBase: Color(0xFFF8F1E7),
-      bgElevated: Color(0xFFFFFBF5),
-      bgSurface: Color(0xFFEFE2D1),
-      bgSurfaceHighlight: Color(0xFFE4D2BC),
-      borderSubtle: Color(0xFFE6D8C6),
-      accentPrimary: Color(0xFFA9431A),
-      accentSecondary: Color(0xFFC2572A),
-      accentSoft: Color(0xFFF6DDCD),
-      onAccent: Color(0xFFFFFFFF),
-      textPrimary: Color(0xFF26180F),
-      textSecondary: Color(0xFF5E4A3B),
-      textMuted: Color(0xFF7C6857),
-      success: Color(0xFF047857),
-      warning: Color(0xFFB45309),
-      error: Color(0xFFBE123C),
-      navBarBg: Color(0xFFFFFBF5),
-      live: Color(0xFFC81E3A),
     ),
     HangoutPalette.neon => const HangoutColors(
       bgBase: Color(0xFFFAF5FF),

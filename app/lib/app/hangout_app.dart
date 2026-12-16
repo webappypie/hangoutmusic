@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/ads/ad_pacing.dart';
 import '../core/ads/ads_service.dart';
 import '../core/notifications/notification_center.dart';
 import '../core/notifications/notification_links.dart';
@@ -61,6 +62,9 @@ class _HangoutAppState extends ConsumerState<HangoutApp> {
     unawaited(_checkService());
     unawaited(ref.read(appSettingsProvider.notifier).refreshEntitlement());
     unawaited(ref.read(promotionServiceProvider).start());
+    // Anchors the install day and this session's start for ad pacing
+    // (no full-screen ads on day one or in the first minutes of a session).
+    ref.read(adPacingProvider);
     unawaited(ref.read(adsServiceProvider).start());
     unawaited(ref.read(notificationCenterProvider.notifier).sync());
     final push = ref.read(pushServiceProvider);

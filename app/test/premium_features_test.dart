@@ -20,13 +20,20 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('Premium themes', () {
-    test('free users cannot pick Gold, Vinyl or Neon', () {
+    test('free users cannot pick Ember, Monsoon, Gold or Neon', () {
       final c = ProviderContainer(
         overrides: testOverrides(store: _store(premium: false)),
       );
       addTearDown(c.dispose);
       final n = c.read(appSettingsProvider.notifier);
-      expect(n.setPalette(HangoutPalette.gold), isFalse);
+      for (final p in [
+        HangoutPalette.ember,
+        HangoutPalette.monsoon,
+        HangoutPalette.gold,
+        HangoutPalette.neon,
+      ]) {
+        expect(n.setPalette(p), isFalse);
+      }
       expect(c.read(appSettingsProvider).palette, HangoutPalette.midnight);
       expect(n.setPalette(HangoutPalette.aurora), isTrue);
     });
@@ -53,11 +60,16 @@ void main() {
       },
     );
 
-    test('the four original themes stay free', () {
+    test('six themes: Midnight and Aurora free, four Premium', () {
+      expect(HangoutPalette.values, hasLength(6));
       expect(
         HangoutPalette.values.where((p) => !p.premium).map((p) => p.name),
-        ['midnight', 'aurora', 'ember', 'monsoon'],
+        ['midnight', 'aurora'],
       );
+      for (final p in HangoutPalette.values) {
+        expect(p.dark, isNotNull, reason: '${p.name} dark');
+        expect(p.light, isNotNull, reason: '${p.name} light');
+      }
     });
   });
 

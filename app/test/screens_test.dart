@@ -212,9 +212,18 @@ void main() {
       expect(find.text('Aurora'), findsOneWidget);
       expect(find.textContaining('Simulate'), findsNothing);
       expect(find.textContaining('State Preview'), findsNothing);
+      await tester.tap(find.text('Aurora'));
+      await tester.pumpAndSettle();
+      expect(container.read(appSettingsProvider).palette.name, 'aurora');
+      // Ember is Premium: a free user gets the unlock choice.
       await tester.tap(find.text('Ember'));
       await tester.pumpAndSettle();
-      expect(container.read(appSettingsProvider).palette.name, 'ember');
+      expect(container.read(appSettingsProvider).palette.name, 'aurora');
+      expect(find.text('Unlock Ember theme'), findsOneWidget);
+      expect(find.byKey(const Key('unlock_premium')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('unlock_premium')));
+      await tester.pumpAndSettle();
+      expect(find.text('Go Premium'), findsOneWidget);
     },
   );
 

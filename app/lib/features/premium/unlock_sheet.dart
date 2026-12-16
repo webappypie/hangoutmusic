@@ -8,86 +8,52 @@ import '../../core/models/player_style.dart';
 import '../../core/state/hangout_providers.dart';
 import '../../design_system/components/hangout_widgets.dart';
 import '../../design_system/tokens.dart';
+import 'ad_free_hour.dart';
 
-/// Something a rewarded ad can unlock for a while (Premium unlocks it all).
+/// A Premium feature a free user tapped. The sheet offers Premium, or one
+/// rewarded ad for the Ad-Free hour (no ads + everything Premium for 1 hour);
+/// [apply] then switches the tapped feature on.
 class UnlockOffer {
   const UnlockOffer({
     required this.title,
     required this.icon,
-    required this.reward,
-    required this.unlockedMessage,
     required this.placementKey,
-    required this.grant,
+    this.apply,
   });
 
   final String title;
   final IconData icon;
-
-  /// What one ad gives, e.g. "Free for 24 hours".
-  final String reward;
-  final String unlockedMessage;
   final String placementKey;
-  final void Function(WidgetRef ref) grant;
+  final void Function(WidgetRef ref)? apply;
 
   factory UnlockOffer.theme(HangoutPalette p) => UnlockOffer(
     title: '${p.label} theme',
     icon: Icons.palette_outlined,
-    reward: 'Free for 24 hours',
-    unlockedMessage: '${p.label} unlocked for 24 hours',
     placementKey: AdPlacements.rewardTheme,
-    grant: (ref) {
-      final n = ref.read(appSettingsProvider.notifier);
-      n.grantTrial(RewardKeys.theme(p), const Duration(hours: 24));
-      n.setPalette(p);
-    },
+    apply: (ref) => ref.read(appSettingsProvider.notifier).setPalette(p),
   );
 
   factory UnlockOffer.player(PlayerStyle s) => UnlockOffer(
     title: '${s.label} player',
     icon: Icons.album_rounded,
-    reward: 'Free for 24 hours',
-    unlockedMessage: '${s.label} unlocked for 24 hours',
     placementKey: AdPlacements.rewardPlayer,
-    grant: (ref) {
-      final n = ref.read(appSettingsProvider.notifier);
-      n.grantTrial(RewardKeys.player(s), const Duration(hours: 24));
-      n.setPlayerStyle(s);
-    },
+    apply: (ref) => ref.read(appSettingsProvider.notifier).setPlayerStyle(s),
   );
 
-  static final export = UnlockOffer(
+  static const export = UnlockOffer(
     title: 'Lossless export',
     icon: Icons.high_quality_rounded,
-    reward: 'One WAV or 256 kbps export',
-    unlockedMessage: 'One lossless export unlocked',
     placementKey: AdPlacements.rewardExport,
-    grant: (ref) => ref.read(appSettingsProvider.notifier).grantExportCredit(),
   );
 
-  static final sleep = UnlockOffer(
+  static const sleep = UnlockOffer(
     title: 'Sleep timer extras',
     icon: Icons.bedtime_outlined,
-    reward: 'Free for tonight (12 hours)',
-    unlockedMessage: 'Sleep timer extras unlocked for 12 hours',
     placementKey: AdPlacements.rewardSleep,
-    grant: (ref) => ref
-        .read(appSettingsProvider.notifier)
-        .grantTrial(RewardKeys.sleepExtras, const Duration(hours: 12)),
-  );
-
-  static final adFree = UnlockOffer(
-    title: 'No ads for 1 hour',
-    icon: Icons.block_rounded,
-    reward: 'No banner or full-screen ads for 1 hour',
-    unlockedMessage: 'No ads for the next hour',
-    placementKey: AdPlacements.rewardAdFree,
-    grant: (ref) => ref
-        .read(appSettingsProvider.notifier)
-        .grantTrial(RewardKeys.adFree, const Duration(hours: 1)),
   );
 }
 
-/// "Get Premium" or "Watch a short ad". Returns true when unlocked by an ad.
+/// "Go with Premium" or "Use Ad-Free for 1 hour". True when unlocked by an ad.
 Future<bool> showUnlockSheet(BuildContext context, UnlockOffer offer) async {
   final rootContext = Navigator.of(context, rootNavigator: true).context;
   final unlocked = await showModalBottomSheet<bool>(
@@ -124,21 +90,24 @@ class _UnlockSheetState extends ConsumerState<UnlockSheet> {
     if (!mounted) return;
     switch (outcome) {
       case RewardOutcome.granted:
-        widget.offer.grant(ref);
+        grantAdFreeHour(ref);
+        widget.offer.apply?.call(ref);
         final messenger = ScaffoldMessenger.maybeOf(context);
         Navigator.pop(context, true);
         messenger?.showSnackBar(
-          SnackBar(content: Text(widget.offer.unlockedMessage)),
+          const SnackBar(
+            content: Text('Ad-Free and all Premium features on for 1 hour'),
+          ),
         );
       case RewardOutcome.notFinished:
         setState(() {
           _busy = false;
-          _message = 'Watch the whole ad to unlock it. Nothing was unlocked.';
+          _message = 'Watch the whole video to unlock. Nothing was unlocked.';
         });
       case RewardOutcome.unavailable:
         setState(() {
           _busy = false;
-          _message = 'No ad is available right now. Try again later.';
+          _message = 'No video is available right now. Try again later.';
         });
     }
   }
@@ -194,7 +163,7 @@ class _UnlockSheetState extends ConsumerState<UnlockSheet> {
             const SizedBox(height: HangoutSpacing.lg),
             HangoutPrimaryButton(
               key: const Key('unlock_premium'),
-              label: 'Get Premium',
+              label: 'Go with Premium',
               icon: Icons.workspace_premium_rounded,
               onPressed: _busy
                   ? null
@@ -225,11 +194,12 @@ class _UnlockSheetState extends ConsumerState<UnlockSheet> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Text(
-                            'Watch a short ad',
+                            'Use Ad-Free for 1 hour',
                             style: TextStyle(fontWeight: FontWeight.w700),
                           ),
                           Text(
-                            '${offer.reward} · $left left today',
+                            'Watch a short video · no ads + all Premium · '
+                            '$left left today',
                             style: t.bodySmall?.copyWith(
                               color: c.textSecondary,
                             ),
@@ -241,7 +211,7 @@ class _UnlockSheetState extends ConsumerState<UnlockSheet> {
               Text(
                 ref.read(appSettingsProvider).isPremium
                     ? 'You already have Premium.'
-                    : "Free unlocks with an ad aren't available right now.",
+                    : "The free Ad-Free hour isn't available right now.",
                 textAlign: TextAlign.center,
                 style: t.bodySmall?.copyWith(color: c.textMuted),
               ),

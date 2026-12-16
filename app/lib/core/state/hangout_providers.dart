@@ -35,6 +35,9 @@ abstract final class RewardKeys {
   static String player(PlayerStyle s) => 'player:${s.name}';
   static const sleepExtras = 'sleepExtras';
   static const adFree = 'adFree';
+
+  /// One rewarded ad: everything Premium for an hour (Home card).
+  static const premiumPass = 'premiumPass';
 }
 
 @immutable
@@ -92,20 +95,27 @@ class AppSettingsState {
     return end != null && end.isAfter(now ?? DateTime.now());
   }
 
+  /// The 1-hour Premium pass earned with a rewarded ad is running.
+  bool get premiumPassActive => hasTrial(RewardKeys.premiumPass);
+
+  /// Every Premium perk is unlocked right now: bought Premium or the pass.
+  /// [isPremium] stays "bought" only (billing, banners, promotions).
+  bool get premiumAccess => isPremium || premiumPassActive;
+
   bool canUseTheme(HangoutPalette p) =>
-      !p.premium || isPremium || hasTrial(RewardKeys.theme(p));
+      !p.premium || premiumAccess || hasTrial(RewardKeys.theme(p));
 
   bool canUsePlayer(PlayerStyle s) =>
-      !s.premium || isPremium || hasTrial(RewardKeys.player(s));
+      !s.premium || premiumAccess || hasTrial(RewardKeys.player(s));
 
   /// Custom length, "end of this song" and fade-out.
-  bool get sleepExtras => isPremium || hasTrial(RewardKeys.sleepExtras);
+  bool get sleepExtras => premiumAccess || hasTrial(RewardKeys.sleepExtras);
 
-  /// Lossless exports: Premium, or a credit earned with an ad.
-  bool get losslessExport => isPremium || exportCredits > 0;
+  /// Lossless exports: Premium (or the pass), or a credit earned with an ad.
+  bool get losslessExport => premiumAccess || exportCredits > 0;
 
-  /// A rewarded "no ads for 1 hour" is running.
-  bool get adFreeNow => hasTrial(RewardKeys.adFree);
+  /// No third-party ads: a rewarded ad-free hour or the Premium pass.
+  bool get adFreeNow => hasTrial(RewardKeys.adFree) || premiumPassActive;
 
   /// The style actually shown: falls back to Classic when neither Premium
   /// nor a trial covers it.
@@ -279,7 +289,7 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
 
   /// Uses one earned lossless export (no-op for Premium).
   void consumeExportCredit() {
-    if (state.isPremium || state.exportCredits == 0) return;
+    if (state.premiumAccess || state.exportCredits == 0) return;
     _update(state.copyWith(exportCredits: state.exportCredits - 1));
   }
 
@@ -1300,7 +1310,7 @@ class AudioStudioNotifier extends Notifier<AudioStudioState> {
   void saveCustomPreset(String name) {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
-    if (!ref.read(appSettingsProvider).isPremium) return;
+    if (!ref.read(appSettingsProvider).premiumAccess) return;
     final created = EqPreset(
       id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
       name: trimmed,

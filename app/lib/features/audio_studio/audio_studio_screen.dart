@@ -277,11 +277,11 @@ class _AudioStudioScreenState extends ConsumerState<AudioStudioScreen> {
                     label: 'Save Preset',
                     icon:
                         ref.watch(
-                          appSettingsProvider.select((s) => s.isPremium),
+                          appSettingsProvider.select((s) => s.premiumAccess),
                         )
                         ? Icons.check_rounded
                         : Icons.lock_rounded,
-                    onPressed: () => ref.read(appSettingsProvider).isPremium
+                    onPressed: () => ref.read(appSettingsProvider).premiumAccess
                         ? _showSavePresetDialog(context, ref)
                         : context.push('/premium'),
                   ),

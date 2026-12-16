@@ -13,6 +13,7 @@ import '../../core/state/hangout_providers.dart';
 import '../../core/state/radio_providers.dart';
 import '../../design_system/components/hangout_artwork.dart';
 import '../../design_system/tokens.dart';
+import '../premium/ad_free_hour.dart';
 import '../radio/location_sheet.dart';
 import '../radio/station_widgets.dart';
 
@@ -106,12 +107,17 @@ class _TopBar extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(greetingFor(now), style: t.headlineMedium),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(greetingFor(now), style: t.headlineMedium),
+                ),
                 const SizedBox(height: 6),
                 _LocationChip(loc: loc),
               ],
             ),
           ),
+          const AdFreeHourPill(),
           const _BellButton(),
           IconButton(
             key: const Key('home_settings'),

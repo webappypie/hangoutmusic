@@ -174,4 +174,52 @@ void main() {
       expect(again.canUsePlayer(PlayerStyle.cassette), isTrue);
     });
   });
+
+  group('1-hour Premium pass', () {
+    test('unlocks every Premium perk and removes ads', () {
+      final c = make();
+      final n = c.read(appSettingsProvider.notifier);
+      var s = c.read(appSettingsProvider);
+      expect(s.premiumAccess, isFalse);
+      n.grantTrial(RewardKeys.premiumPass, const Duration(hours: 1));
+      s = c.read(appSettingsProvider);
+      expect(s.premiumPassActive, isTrue);
+      expect(s.premiumAccess, isTrue);
+      expect(s.isPremium, isFalse, reason: 'bought Premium stays separate');
+      expect(s.canUseTheme(HangoutPalette.neon), isTrue);
+      expect(s.canUsePlayer(PlayerStyle.turntable), isTrue);
+      expect(s.sleepExtras, isTrue);
+      expect(s.losslessExport, isTrue);
+      expect(s.adFreeNow, isTrue);
+      expect(n.setPalette(HangoutPalette.gold), isTrue);
+    });
+
+    test('export credits are not spent during the pass', () {
+      final c = make();
+      final n = c.read(appSettingsProvider.notifier);
+      n.grantExportCredit();
+      n.grantTrial(RewardKeys.premiumPass, const Duration(hours: 1));
+      n.consumeExportCredit();
+      expect(c.read(appSettingsProvider).exportCredits, 1);
+    });
+
+    test('when the hour ends everything falls back', () {
+      final c = make();
+      c.read(appSettingsProvider.notifier)
+        ..grantTrial(RewardKeys.premiumPass, const Duration(hours: 1))
+        ..setPalette(HangoutPalette.neon);
+      final ended = c
+          .read(appSettingsProvider)
+          .copyWith(
+            trials: {
+              RewardKeys.premiumPass: DateTime.now().subtract(
+                const Duration(seconds: 1),
+              ),
+            },
+          );
+      expect(ended.premiumAccess, isFalse);
+      expect(ended.adFreeNow, isFalse);
+      expect(ended.effectivePalette, HangoutPalette.midnight);
+    });
+  });
 }

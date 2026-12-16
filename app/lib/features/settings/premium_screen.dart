@@ -6,7 +6,7 @@ import '../../core/state/hangout_providers.dart';
 import '../../design_system/components/hangout_widgets.dart';
 import '../../design_system/tokens.dart';
 import '../premium/premium_banners.dart';
-import '../premium/unlock_sheet.dart';
+import '../premium/ad_free_hour.dart';
 
 /// Lifetime Premium: a "Go Premium" header, then each perk as an icon row,
 /// then one purchase button. Prices and ownership come only from Google Play.
@@ -270,7 +270,7 @@ class _AdFreeHour extends ConsumerWidget {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
     final until = ref.watch(
-      appSettingsProvider.select((s) => s.trials[RewardKeys.adFree]),
+      appSettingsProvider.select((s) => s.trials[RewardKeys.premiumPass]),
     );
     if (until != null && until.isAfter(DateTime.now())) {
       final hh = until.hour.toString().padLeft(2, '0');
@@ -278,7 +278,7 @@ class _AdFreeHour extends ConsumerWidget {
       return Padding(
         padding: const EdgeInsets.only(top: HangoutSpacing.xs),
         child: Text(
-          'No ads until $hh:$mm',
+          'Ad-Free and Premium until $hh:$mm',
           textAlign: TextAlign.center,
           style: t.bodySmall?.copyWith(color: c.success),
         ),
@@ -289,9 +289,9 @@ class _AdFreeHour extends ConsumerWidget {
       height: 48,
       child: TextButton.icon(
         key: const Key('premium_ad_free_hour'),
-        onPressed: () => showUnlockSheet(context, UnlockOffer.adFree),
+        onPressed: () => showAdFreeHourDialog(context),
         icon: const Icon(Icons.play_circle_outline_rounded),
-        label: const Text('Or watch a short ad: no ads for 1 hour'),
+        label: const Text('Or watch a short video: Ad-Free for 1 hour'),
       ),
     );
   }

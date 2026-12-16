@@ -31,6 +31,7 @@ abstract final class AdPlacements {
   static const rewardExport = 'reward_export';
   static const rewardSleep = 'reward_sleep';
   static const rewardAdFree = 'reward_ad_free';
+  static const rewardPremiumHour = 'reward_premium_hour';
 }
 
 /// Third-party ads for the free tier, served by Unity LevelPlay through the

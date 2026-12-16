@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/ads/ads_service.dart';
 import '../../core/state/hangout_providers.dart';
 import '../../features/radio/station_widgets.dart';
 import '../tokens.dart';
@@ -141,8 +142,14 @@ class HangoutMiniPlayer extends ConsumerWidget {
                         ),
                         if (station != null)
                           IconButton(
-                            onPressed: () =>
-                                ref.read(playerProvider.notifier).stopRadio(),
+                            onPressed: () {
+                              ref.read(playerProvider.notifier).stopRadio();
+                              maybeShowBreakInterstitial(
+                                context,
+                                ref,
+                                AdPlacements.radioStopInterstitial,
+                              );
+                            },
                             tooltip: 'Stop radio',
                             icon: Icon(
                               Icons.close_rounded,

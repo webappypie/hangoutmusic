@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/ads/ads_service.dart';
 import '../../core/models/music_models.dart';
 import '../../core/models/player_style.dart';
 import '../../core/state/hangout_providers.dart';
 import '../../design_system/components/hangout_artwork.dart';
 import '../../design_system/components/hangout_widgets.dart';
 import '../../design_system/tokens.dart';
+import '../premium/unlock_sheet.dart';
 import 'player_skins.dart';
 import 'radio_now_playing.dart';
 
@@ -53,311 +55,320 @@ class NowPlayingScreen extends ConsumerWidget {
     );
     final remaining = track.duration - player.position;
 
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: HangoutSpacing.lg,
-            vertical: HangoutSpacing.sm,
-          ),
-          child: Column(
-            children: [
-              // Top bar
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  IconButton(
-                    onPressed: () => context.pop(),
-                    tooltip: 'Close player',
-                    icon: const Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      size: 30,
+    return PlayerExitAdScope(
+      child: Scaffold(
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: HangoutSpacing.lg,
+              vertical: HangoutSpacing.sm,
+            ),
+            child: Column(
+              children: [
+                // Top bar
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    IconButton(
+                      onPressed: () => PlayerExitAdScope.leave(context),
+                      tooltip: 'Close player',
+                      icon: const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 30,
+                      ),
                     ),
-                  ),
-                  Column(
-                    children: [
-                      Text(
-                        'Now Playing',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      Text(
-                        track.album,
-                        style: Theme.of(context).textTheme.bodyMedium
-                            ?.copyWith(fontSize: 12),
-                      ),
-                    ],
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        key: const Key('player_style_button'),
-                        onPressed: () => showPlayerStyleSheet(context),
-                        tooltip: 'Player style',
-                        icon: const Icon(Icons.style_outlined),
-                      ),
-                      IconButton(
-                        onPressed: () => _showSleepTimerSheet(context, ref),
-                        tooltip: 'Sleep timer',
-                        icon: Icon(
-                          player.hasSleepTimer
-                              ? Icons.bedtime_rounded
-                              : Icons.bedtime_outlined,
-                          color: player.hasSleepTimer
-                              ? c.accentSecondary
-                              : c.textPrimary,
+                    Column(
+                      children: [
+                        Text(
+                          'Now Playing',
+                          style: Theme.of(context).textTheme.titleMedium,
                         ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: HangoutSpacing.sm),
+                        Text(
+                          track.album,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(fontSize: 12),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          key: const Key('player_style_button'),
+                          onPressed: () => showPlayerStyleSheet(context),
+                          tooltip: 'Player style',
+                          icon: const Icon(Icons.style_outlined),
+                        ),
+                        IconButton(
+                          onPressed: () => _showSleepTimerSheet(context, ref),
+                          tooltip: 'Sleep timer',
+                          icon: Icon(
+                            player.hasSleepTimer
+                                ? Icons.bedtime_rounded
+                                : Icons.bedtime_outlined,
+                            color: player.hasSleepTimer
+                                ? c.accentSecondary
+                                : c.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: HangoutSpacing.sm),
 
-              // Hero Artwork (responsive to both width and available height)
-              Expanded(
-                child: Center(
-                  child: LayoutBuilder(
-                    builder: (_, constraints) {
-                      final side = constraints.biggest.shortestSide;
-                      final artSize = (side * 0.9).clamp(140.0, 340.0);
-                      if (style != PlayerStyle.classic) {
-                        final w = constraints.maxWidth.clamp(0.0, 420.0);
-                        final skinW =
-                            (constraints.maxHeight * PlayerSkin.aspect).clamp(
-                              0.0,
-                              w,
-                            );
-                        return SizedBox(
-                          width: skinW,
-                          child: PlayerSkin(
-                            style: style,
-                            title: track.title,
-                            subtitle: track.artist,
-                            playing: player.isPlaying,
-                            progress: player.progress,
-                            elapsed: player.position,
-                            label: HangoutArtwork(
+                // Hero Artwork (responsive to both width and available height)
+                Expanded(
+                  child: Center(
+                    child: LayoutBuilder(
+                      builder: (_, constraints) {
+                        final side = constraints.biggest.shortestSide;
+                        final artSize = (side * 0.9).clamp(140.0, 340.0);
+                        if (style != PlayerStyle.classic) {
+                          final w = constraints.maxWidth.clamp(0.0, 420.0);
+                          final skinW =
+                              (constraints.maxHeight * PlayerSkin.aspect).clamp(
+                                0.0,
+                                w,
+                              );
+                          return SizedBox(
+                            width: skinW,
+                            child: PlayerSkin(
+                              style: style,
+                              title: track.title,
+                              subtitle: track.artist,
+                              playing: player.isPlaying,
+                              progress: player.progress,
+                              elapsed: player.position,
+                              label: HangoutArtwork(
+                                seed: track.artworkSeed,
+                                size: 120,
+                                radius: 0,
+                                hasEmbeddedArt: track.hasEmbeddedArt,
+                              ),
+                            ),
+                          );
+                        }
+                        return Hero(
+                          tag: 'now_playing_art',
+                          child: Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(
+                                HangoutRadii.lg,
+                              ),
+                              border: Border.all(
+                                color: c.borderSubtle,
+                                width: 1,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: c.accentPrimary.withValues(
+                                    alpha: 0.22,
+                                  ),
+                                  blurRadius: 32,
+                                  offset: const Offset(0, 14),
+                                ),
+                              ],
+                            ),
+                            child: HangoutArtwork(
                               seed: track.artworkSeed,
-                              size: 120,
-                              radius: 0,
+                              size: artSize,
+                              radius: HangoutRadii.lg,
                               hasEmbeddedArt: track.hasEmbeddedArt,
                             ),
                           ),
                         );
-                      }
-                      return Hero(
-                        tag: 'now_playing_art',
-                        child: Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(
-                              HangoutRadii.lg,
-                            ),
-                            border: Border.all(color: c.borderSubtle, width: 1),
-                            boxShadow: [
-                              BoxShadow(
-                                color: c.accentPrimary.withValues(alpha: 0.22),
-                                blurRadius: 32,
-                                offset: const Offset(0, 14),
-                              ),
-                            ],
-                          ),
-                          child: HangoutArtwork(
-                            seed: track.artworkSeed,
-                            size: artSize,
-                            radius: HangoutRadii.lg,
-                            hasEmbeddedArt: track.hasEmbeddedArt,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-              const SizedBox(height: HangoutSpacing.sm),
-
-              // Title, Artist, Favorite
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          track.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          track.artist,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodyLarge
-                              ?.copyWith(color: c.textSecondary),
-                        ),
-                      ],
+                      },
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => ref
-                        .read(libraryProvider.notifier)
-                        .toggleFavorite(track.id),
-                    tooltip: isFav ? 'Remove favorite' : 'Add favorite',
-                    icon: Icon(
-                      isFav
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
-                      color: isFav ? c.accentPrimary : c.textSecondary,
-                      size: 28,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: HangoutSpacing.sm),
-
-              // Seek Bar
-              Semantics(
-                label: 'Playback progress',
-                child: Slider(
-                  value: player.progress,
-                  onChanged: (v) {
-                    final ms = (track.duration.inMilliseconds * v).round();
-                    ref
-                        .read(playerProvider.notifier)
-                        .seek(Duration(milliseconds: ms));
-                  },
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                const SizedBox(height: HangoutSpacing.sm),
+
+                // Title, Artist, Favorite
+                Row(
                   children: [
-                    Text(
-                      _formatDuration(player.position),
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontSize: 12,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            track.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.headlineMedium,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            track.artist,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodyLarge
+                                ?.copyWith(color: c.textSecondary),
+                          ),
+                        ],
                       ),
                     ),
-                    if (player.hasSleepTimer)
-                      Text(
-                        player.sleepAfterTrack
-                            ? 'Sleep: end of song'
-                            : 'Sleep: ${player.sleepTimerMinutes}m',
-                        style: Theme.of(context).textTheme.labelMedium
-                            ?.copyWith(color: c.accentSecondary),
-                      ),
-                    Text(
-                      '-${_formatDuration(remaining.isNegative ? Duration.zero : remaining)}',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontSize: 12,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                    IconButton(
+                      onPressed: () => ref
+                          .read(libraryProvider.notifier)
+                          .toggleFavorite(track.id),
+                      tooltip: isFav ? 'Remove favorite' : 'Add favorite',
+                      icon: Icon(
+                        isFav
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        color: isFav ? c.accentPrimary : c.textSecondary,
+                        size: 28,
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: HangoutSpacing.md),
+                const SizedBox(height: HangoutSpacing.sm),
 
-              // Transport Controls
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  IconButton(
-                    onPressed: () =>
-                        ref.read(playerProvider.notifier).toggleShuffle(),
-                    tooltip: 'Shuffle',
-                    icon: Icon(
-                      Icons.shuffle_rounded,
-                      color: player.shuffle ? c.accentPrimary : c.textSecondary,
-                    ),
+                // Seek Bar
+                Semantics(
+                  label: 'Playback progress',
+                  child: Slider(
+                    value: player.progress,
+                    onChanged: (v) {
+                      final ms = (track.duration.inMilliseconds * v).round();
+                      ref
+                          .read(playerProvider.notifier)
+                          .seek(Duration(milliseconds: ms));
+                    },
                   ),
-                  IconButton(
-                    onPressed: () =>
-                        ref.read(playerProvider.notifier).skipPrevious(),
-                    tooltip: 'Previous track',
-                    icon: const Icon(Icons.skip_previous_rounded, size: 36),
-                  ),
-                  Semantics(
-                    button: true,
-                    label: player.isPlaying ? 'Pause' : 'Play',
-                    child: InkWell(
-                      onTap: () =>
-                          ref.read(playerProvider.notifier).togglePlayPause(),
-                      borderRadius: BorderRadius.circular(999),
-                      child: Container(
-                        width: 68,
-                        height: 68,
-                        decoration: BoxDecoration(
-                          color: c.accentPrimary,
-                          shape: BoxShape.circle,
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        _formatDuration(player.position),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontSize: 12,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
-                        child: Icon(
-                          player.isPlaying
-                              ? Icons.pause_rounded
-                              : Icons.play_arrow_rounded,
-                          color: c.onAccent,
-                          size: 38,
+                      ),
+                      if (player.hasSleepTimer)
+                        Text(
+                          player.sleepAfterTrack
+                              ? 'Sleep: end of song'
+                              : 'Sleep: ${player.sleepTimerMinutes}m',
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(color: c.accentSecondary),
+                        ),
+                      Text(
+                        '-${_formatDuration(remaining.isNegative ? Duration.zero : remaining)}',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontSize: 12,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: HangoutSpacing.md),
+
+                // Transport Controls
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    IconButton(
+                      onPressed: () =>
+                          ref.read(playerProvider.notifier).toggleShuffle(),
+                      tooltip: 'Shuffle',
+                      icon: Icon(
+                        Icons.shuffle_rounded,
+                        color: player.shuffle
+                            ? c.accentPrimary
+                            : c.textSecondary,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () =>
+                          ref.read(playerProvider.notifier).skipPrevious(),
+                      tooltip: 'Previous track',
+                      icon: const Icon(Icons.skip_previous_rounded, size: 36),
+                    ),
+                    Semantics(
+                      button: true,
+                      label: player.isPlaying ? 'Pause' : 'Play',
+                      child: InkWell(
+                        onTap: () =>
+                            ref.read(playerProvider.notifier).togglePlayPause(),
+                        borderRadius: BorderRadius.circular(999),
+                        child: Container(
+                          width: 68,
+                          height: 68,
+                          decoration: BoxDecoration(
+                            color: c.accentPrimary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            player.isPlaying
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded,
+                            color: c.onAccent,
+                            size: 38,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  IconButton(
-                    onPressed: () =>
-                        ref.read(playerProvider.notifier).skipNext(),
-                    tooltip: 'Next track',
-                    icon: const Icon(Icons.skip_next_rounded, size: 36),
-                  ),
-                  IconButton(
-                    onPressed: () =>
-                        ref.read(playerProvider.notifier).cycleRepeatMode(),
-                    tooltip: 'Repeat mode',
-                    icon: Icon(
-                      player.repeatMode == PlaybackRepeatMode.one
-                          ? Icons.repeat_one_rounded
-                          : Icons.repeat_rounded,
-                      color: player.repeatMode != PlaybackRepeatMode.off
-                          ? c.accentPrimary
-                          : c.textSecondary,
+                    IconButton(
+                      onPressed: () =>
+                          ref.read(playerProvider.notifier).skipNext(),
+                      tooltip: 'Next track',
+                      icon: const Icon(Icons.skip_next_rounded, size: 36),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: HangoutSpacing.lg),
+                    IconButton(
+                      onPressed: () =>
+                          ref.read(playerProvider.notifier).cycleRepeatMode(),
+                      tooltip: 'Repeat mode',
+                      icon: Icon(
+                        player.repeatMode == PlaybackRepeatMode.one
+                            ? Icons.repeat_one_rounded
+                            : Icons.repeat_rounded,
+                        color: player.repeatMode != PlaybackRepeatMode.off
+                            ? c.accentPrimary
+                            : c.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: HangoutSpacing.lg),
 
-              // Bottom Utility Pills: Lyrics, Audio Studio, Queue
-              Row(
-                children: [
-                  Expanded(
-                    child: _UtilityPill(
-                      icon: Icons.lyrics_outlined,
-                      label: 'Lyrics',
-                      onTap: () => context.push('/lyrics'),
+                // Bottom Utility Pills: Lyrics, Audio Studio, Queue
+                Row(
+                  children: [
+                    Expanded(
+                      child: _UtilityPill(
+                        icon: Icons.lyrics_outlined,
+                        label: 'Lyrics',
+                        onTap: () => context.push('/lyrics'),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: HangoutSpacing.xs),
-                  Expanded(
-                    child: _UtilityPill(
-                      icon: Icons.equalizer_rounded,
-                      label: 'Studio',
-                      onTap: () => context.push('/audio-studio'),
+                    const SizedBox(width: HangoutSpacing.xs),
+                    Expanded(
+                      child: _UtilityPill(
+                        icon: Icons.equalizer_rounded,
+                        label: 'Studio',
+                        onTap: () => context.push('/audio-studio'),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: HangoutSpacing.xs),
-                  Expanded(
-                    child: _UtilityPill(
-                      icon: Icons.queue_music_rounded,
-                      label: 'Queue',
-                      onTap: () => context.push('/queue'),
+                    const SizedBox(width: HangoutSpacing.xs),
+                    Expanded(
+                      child: _UtilityPill(
+                        icon: Icons.queue_music_rounded,
+                        label: 'Queue',
+                        onTap: () => context.push('/queue'),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: HangoutSpacing.xs),
-            ],
+                  ],
+                ),
+                const SizedBox(height: HangoutSpacing.xs),
+              ],
+            ),
           ),
         ),
       ),
@@ -416,7 +427,7 @@ class PlayerStyleSheet extends ConsumerWidget {
                         selected: s == selected,
                         label:
                             '${s.label} player, ${s.description}'
-                            '${s.premium && !settings.isPremium ? ', Premium' : ''}',
+                            '${settings.canUsePlayer(s) ? '' : ', Premium'}',
                         excludeSemantics: true,
                         child: InkWell(
                           key: Key('player_style_${s.name}'),
@@ -425,8 +436,14 @@ class PlayerStyleSheet extends ConsumerWidget {
                             final ok = ref
                                 .read(appSettingsProvider.notifier)
                                 .setPlayerStyle(s);
+                            final root = Navigator.of(
+                              context,
+                              rootNavigator: true,
+                            ).context;
                             Navigator.pop(context);
-                            if (!ok) context.push('/premium');
+                            if (!ok) {
+                              showUnlockSheet(root, UnlockOffer.player(s));
+                            }
                           },
                           child: Container(
                             width: w,
@@ -494,7 +511,7 @@ class PlayerStyleSheet extends ConsumerWidget {
                                         size: 18,
                                         color: c.accentPrimary,
                                       )
-                                    else if (s.premium && !settings.isPremium)
+                                    else if (!settings.canUsePlayer(s))
                                       Icon(
                                         Icons.lock_rounded,
                                         size: 16,
@@ -531,7 +548,7 @@ class _SleepTimerSheetState extends ConsumerState<SleepTimerSheet> {
   bool _fade = true;
 
   void _set(int? minutes) {
-    final premium = ref.read(appSettingsProvider).isPremium;
+    final premium = ref.read(appSettingsProvider).sleepExtras;
     ref
         .read(playerProvider.notifier)
         .setSleepTimer(minutes, fadeOut: premium && _fade);
@@ -539,8 +556,9 @@ class _SleepTimerSheetState extends ConsumerState<SleepTimerSheet> {
   }
 
   void _toPremium() {
+    final root = Navigator.of(context, rootNavigator: true).context;
     Navigator.pop(context);
-    context.push('/premium');
+    showUnlockSheet(root, UnlockOffer.sleep);
   }
 
   Future<void> _custom() async {
@@ -588,7 +606,7 @@ class _SleepTimerSheetState extends ConsumerState<SleepTimerSheet> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final premium = ref.watch(appSettingsProvider.select((s) => s.isPremium));
+    final premium = ref.watch(appSettingsProvider.select((s) => s.sleepExtras));
     final player = ref.watch(playerProvider);
     final active = player.hasSleepTimer;
     Widget lock() => Icon(Icons.lock_rounded, size: 18, color: c.accentPrimary);
@@ -726,6 +744,65 @@ class _UtilityPill extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Wraps the song player: leaving it after [minListen] on the screen, with
+/// nothing playing, is a natural break for one paced interstitial (see
+/// `maybeShowBreakInterstitial` for every other rule). Back gesture and the
+/// close button both go through [leave].
+class PlayerExitAdScope extends ConsumerStatefulWidget {
+  const PlayerExitAdScope({super.key, required this.child});
+  final Widget child;
+
+  static const minListen = Duration(minutes: 10);
+
+  /// Close the player, showing the break ad first when it applies.
+  static void leave(BuildContext context) {
+    final state = context.findAncestorStateOfType<_PlayerExitAdScopeState>();
+    if (state == null) {
+      Navigator.of(context).maybePop();
+    } else {
+      state._leave();
+    }
+  }
+
+  @override
+  ConsumerState<PlayerExitAdScope> createState() => _PlayerExitAdScopeState();
+}
+
+class _PlayerExitAdScopeState extends ConsumerState<PlayerExitAdScope> {
+  final DateTime _opened = DateTime.now();
+  bool _leaving = false;
+
+  bool get _wantsAd =>
+      !_leaving &&
+      DateTime.now().difference(_opened) >= PlayerExitAdScope.minListen &&
+      !ref.read(playerProvider).isPlaying &&
+      ref.read(adsAllowedProvider);
+
+  Future<void> _leave() async {
+    if (_wantsAd) {
+      _leaving = true;
+      await maybeShowBreakInterstitial(
+        context,
+        ref,
+        AdPlacements.playerExitInterstitial,
+      );
+    }
+    _leaving = true;
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: _leaving || !_wantsAd,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leave();
+      },
+      child: widget.child,
     );
   }
 }

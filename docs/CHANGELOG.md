@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Unreleased: paced interstitials and opt-in rewarded ads
+- **Interstitial** only at natural breaks: after a Studio save, when the user stops the radio, and when leaving Now Playing after 10+ minutes with nothing playing. At most 5 a day, 3 minutes apart, never while audio plays, never on the first day after install or in the first 2 minutes of a session, never for Premium or during a rewarded ad-free hour. WAPCentral `frequency.dailyCap` / `minIntervalSeconds` override the defaults.
+- **Rewarded**, always user-chosen from an unlock sheet ("Get Premium" or "Watch a short ad"), at most 5 a day: a Premium theme or player for 24 hours, one WAV/256 kbps export, sleep timer extras for 12 hours, no ads for 1 hour (Premium page). Granted only when the network reports the reward; trials survive restarts and end on time.
+- Ad pacing anchors the install day and session start at app launch. QA-only `--dart-define=HANGOUT_ADS_QA=true` drops the day-one and session waits.
+- 139 Flutter tests (new: `test/ad_pacing_test.dart`).
+
 ## 2026-12-16 — 4.0.2 (42): Premium refresh, vinyl Home, recordings filter
 - **Home top (option D):** vinyl record stage that leads with your own music: the song that plays first, sleep timer, shuffle / play / next, and a small Radio button. Becomes the Now Playing card (spinning record, prev / pause / next). Mix = mode keyword matches → favourites → tagged songs; never voice notes or clips under a minute.
 - **Hide voice notes and recordings** (Settings → Privacy, on by default): WhatsApp and WhatsApp Business audio, call and voice recordings, Telegram, ringtones and notification sounds are hidden everywhere in the app (never deleted; switching off needs no rescan).

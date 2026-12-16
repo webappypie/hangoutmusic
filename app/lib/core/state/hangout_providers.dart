@@ -29,6 +29,14 @@ final playbackBridgeProvider = Provider<PlaybackBridge>(
 // Settings
 // ---------------------------------------------------------------------------
 
+/// Names of the free trials a rewarded ad can unlock.
+abstract final class RewardKeys {
+  static String theme(HangoutPalette p) => 'theme:${p.name}';
+  static String player(PlayerStyle s) => 'player:${s.name}';
+  static const sleepExtras = 'sleepExtras';
+  static const adFree = 'adFree';
+}
+
 @immutable
 class AppSettingsState {
   const AppSettingsState({
@@ -45,6 +53,8 @@ class AppSettingsState {
     this.usageAnalytics = true,
     this.hideRecordings = true,
     this.playerStyle = PlayerStyle.classic,
+    this.trials = const {},
+    this.exportCredits = 0,
   });
 
   final ThemeMode themeMode;
@@ -68,15 +78,44 @@ class AppSettingsState {
   /// Chosen Now Playing look (Premium styles need Premium).
   final PlayerStyle playerStyle;
 
-  PlayerStyle get effectivePlayerStyle =>
-      playerStyle.premium && !isPremium ? PlayerStyle.classic : playerStyle;
+  /// Free trials earned by watching a rewarded ad: key → end time.
+  /// Keys come from [RewardKeys].
+  final Map<String, DateTime> trials;
+
+  /// Lossless (WAV / 256 kbps) Studio exports earned with rewarded ads.
+  final int exportCredits;
 
   bool get isPremium => premiumState == PremiumPurchaseState.purchased;
 
-  /// The palette actually drawn: a Premium theme falls back to Midnight if
-  /// Premium is no longer owned (refund, other account).
+  bool hasTrial(String key, [DateTime? now]) {
+    final end = trials[key];
+    return end != null && end.isAfter(now ?? DateTime.now());
+  }
+
+  bool canUseTheme(HangoutPalette p) =>
+      !p.premium || isPremium || hasTrial(RewardKeys.theme(p));
+
+  bool canUsePlayer(PlayerStyle s) =>
+      !s.premium || isPremium || hasTrial(RewardKeys.player(s));
+
+  /// Custom length, "end of this song" and fade-out.
+  bool get sleepExtras => isPremium || hasTrial(RewardKeys.sleepExtras);
+
+  /// Lossless exports: Premium, or a credit earned with an ad.
+  bool get losslessExport => isPremium || exportCredits > 0;
+
+  /// A rewarded "no ads for 1 hour" is running.
+  bool get adFreeNow => hasTrial(RewardKeys.adFree);
+
+  /// The style actually shown: falls back to Classic when neither Premium
+  /// nor a trial covers it.
+  PlayerStyle get effectivePlayerStyle =>
+      canUsePlayer(playerStyle) ? playerStyle : PlayerStyle.classic;
+
+  /// The palette actually drawn: a Premium theme falls back to Midnight when
+  /// neither Premium (refund, other account) nor a trial covers it.
   HangoutPalette get effectivePalette =>
-      palette.premium && !isPremium ? HangoutPalette.midnight : palette;
+      canUseTheme(palette) ? palette : HangoutPalette.midnight;
 
   AppSettingsState copyWith({
     ThemeMode? themeMode,
@@ -92,6 +131,8 @@ class AppSettingsState {
     bool? usageAnalytics,
     bool? hideRecordings,
     PlayerStyle? playerStyle,
+    Map<String, DateTime>? trials,
+    int? exportCredits,
   }) {
     return AppSettingsState(
       themeMode: themeMode ?? this.themeMode,
@@ -108,6 +149,8 @@ class AppSettingsState {
       usageAnalytics: usageAnalytics ?? this.usageAnalytics,
       hideRecordings: hideRecordings ?? this.hideRecordings,
       playerStyle: playerStyle ?? this.playerStyle,
+      trials: trials ?? this.trials,
+      exportCredits: exportCredits ?? this.exportCredits,
     );
   }
 }
@@ -123,8 +166,12 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
 
   @override
   AppSettingsState build() {
+    ref.onDispose(() => _trialTimer?.cancel());
     final json = ref.read(prefsStoreProvider).getJson(_key);
     if (json is! Map) return const AppSettingsState();
+    if (json['trials'] is Map && (json['trials'] as Map).isNotEmpty) {
+      Future.microtask(_scheduleTrialRefresh);
+    }
     return AppSettingsState(
       themeMode: ThemeMode.values.firstWhere(
         (m) => m.name == json['themeMode'],
@@ -144,6 +191,12 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
         (p) => p.name == json['playerStyle'],
         orElse: () => PlayerStyle.classic,
       ),
+      trials: {
+        if (json['trials'] is Map)
+          for (final e in (json['trials'] as Map).entries)
+            '${e.key}': ?DateTime.tryParse('${e.value}'),
+      },
+      exportCredits: json['exportCredits'] as int? ?? 0,
       // Cached Play entitlement; re-verified with Play by refreshEntitlement().
       premiumState: json['premium'] == true
           ? PremiumPurchaseState.purchased
@@ -161,6 +214,11 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
     'usageAnalytics': state.usageAnalytics,
     'hideRecordings': state.hideRecordings,
     'playerStyle': state.playerStyle.name,
+    'trials': {
+      for (final e in state.trials.entries)
+        if (e.value.isAfter(DateTime.now())) e.key: e.value.toIso8601String(),
+    },
+    'exportCredits': state.exportCredits,
     'premium': state.isPremium,
   });
 
@@ -173,7 +231,7 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
 
   /// False (and nothing changes) for a Premium theme without Premium.
   bool setPalette(HangoutPalette palette) {
-    if (palette.premium && !state.isPremium) return false;
+    if (!state.canUseTheme(palette)) return false;
     _update(state.copyWith(palette: palette));
     return true;
   }
@@ -198,9 +256,50 @@ class AppSettingsNotifier extends Notifier<AppSettingsState> {
 
   /// False (and nothing changes) for a Premium style without Premium.
   bool setPlayerStyle(PlayerStyle style) {
-    if (style.premium && !state.isPremium) return false;
+    if (!state.canUsePlayer(style)) return false;
     _update(state.copyWith(playerStyle: style));
     return true;
+  }
+
+  // -- Rewarded-ad trials ----------------------------------------------------
+
+  Timer? _trialTimer;
+
+  /// Unlocks [key] until [length] from now (extends a running trial).
+  void grantTrial(String key, Duration length) {
+    final now = DateTime.now();
+    final current = state.trials[key];
+    final from = current != null && current.isAfter(now) ? current : now;
+    _update(state.copyWith(trials: {...state.trials, key: from.add(length)}));
+    _scheduleTrialRefresh();
+  }
+
+  void grantExportCredit() =>
+      _update(state.copyWith(exportCredits: state.exportCredits + 1));
+
+  /// Uses one earned lossless export (no-op for Premium).
+  void consumeExportCredit() {
+    if (state.isPremium || state.exportCredits == 0) return;
+    _update(state.copyWith(exportCredits: state.exportCredits - 1));
+  }
+
+  /// Re-emits the state when the next trial ends, so locked looks and ads
+  /// come back on time without a restart.
+  void _scheduleTrialRefresh() {
+    _trialTimer?.cancel();
+    final now = DateTime.now();
+    final next = state.trials.values.where((t) => t.isAfter(now)).toList()
+      ..sort();
+    if (next.isEmpty) return;
+    _trialTimer = Timer(next.first.difference(now), () {
+      state = state.copyWith(
+        trials: {
+          for (final e in state.trials.entries)
+            if (e.value.isAfter(DateTime.now())) e.key: e.value,
+        },
+      );
+      _scheduleTrialRefresh();
+    });
   }
 
   void setHideRecordings(bool value) =>

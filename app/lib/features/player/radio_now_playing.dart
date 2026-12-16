@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/ads/ads_service.dart';
 import '../../core/models/player_style.dart';
 import '../../core/state/hangout_providers.dart';
 import '../../core/state/radio_providers.dart';
@@ -258,9 +259,15 @@ class RadioNowPlaying extends ConsumerWidget {
                   IconButton(
                     iconSize: 28,
                     tooltip: 'Stop radio',
-                    onPressed: () {
+                    onPressed: () async {
                       ref.read(playerProvider.notifier).stopRadio();
-                      context.pop();
+                      // Listening is over: a natural break for an ad.
+                      await maybeShowBreakInterstitial(
+                        context,
+                        ref,
+                        AdPlacements.radioStopInterstitial,
+                      );
+                      if (context.mounted) context.pop();
                     },
                     icon: Icon(Icons.stop_rounded, color: c.textSecondary),
                   ),

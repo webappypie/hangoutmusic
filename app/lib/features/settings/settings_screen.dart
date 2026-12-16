@@ -11,6 +11,7 @@ import '../../core/state/hangout_providers.dart';
 import '../../core/state/radio_providers.dart';
 import '../../design_system/tokens.dart';
 import '../premium/premium_banners.dart';
+import '../premium/unlock_sheet.dart';
 import '../radio/location_sheet.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -402,7 +403,7 @@ class _PalettePicker extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final premium = ref.watch(appSettingsProvider.select((s) => s.isPremium));
+    final settings = ref.watch(appSettingsProvider);
     return LayoutBuilder(
       builder: (context, constraints) {
         final columns = constraints.maxWidth > 520 ? 4 : 2;
@@ -419,13 +420,13 @@ class _PalettePicker extends ConsumerWidget {
                 button: true,
                 label:
                     '${p.label} palette, ${p.description}'
-                    '${p.premium && !premium ? ', Premium' : ''}',
+                    '${settings.canUseTheme(p) ? '' : ', Premium'}',
                 excludeSemantics: true,
                 child: InkWell(
                   borderRadius: BorderRadius.circular(HangoutRadii.md),
                   onTap: () {
                     if (!ref.read(appSettingsProvider.notifier).setPalette(p)) {
-                      context.push('/premium');
+                      showUnlockSheet(context, UnlockOffer.theme(p));
                     }
                   },
                   child: Container(
@@ -474,7 +475,7 @@ class _PalettePicker extends ConsumerWidget {
                             size: 18,
                             color: (isDark ? p.dark : p.light).accentPrimary,
                           )
-                        else if (p.premium && !premium)
+                        else if (!settings.canUseTheme(p))
                           Icon(
                             Icons.lock_rounded,
                             size: 16,

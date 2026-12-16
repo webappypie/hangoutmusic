@@ -6,6 +6,7 @@ import '../../core/state/hangout_providers.dart';
 import '../../design_system/components/hangout_widgets.dart';
 import '../../design_system/tokens.dart';
 import '../premium/premium_banners.dart';
+import '../premium/unlock_sheet.dart';
 
 /// Lifetime Premium: a "Go Premium" header, then each perk as an icon row,
 /// then one purchase button. Prices and ownership come only from Google Play.
@@ -130,6 +131,7 @@ class PremiumScreen extends ConsumerWidget {
                 textAlign: TextAlign.center,
                 style: t.bodySmall?.copyWith(color: c.textMuted),
               ),
+              const _AdFreeHour(),
               SizedBox(
                 width: double.infinity,
                 height: 48,
@@ -254,6 +256,42 @@ class _PerkRow extends StatelessWidget {
           if (owned)
             Icon(Icons.check_circle_rounded, color: c.success, size: 20),
         ],
+      ),
+    );
+  }
+}
+
+/// Free alternative to Premium's "no ads": one rewarded ad, one hour.
+class _AdFreeHour extends ConsumerWidget {
+  const _AdFreeHour();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final until = ref.watch(
+      appSettingsProvider.select((s) => s.trials[RewardKeys.adFree]),
+    );
+    if (until != null && until.isAfter(DateTime.now())) {
+      final hh = until.hour.toString().padLeft(2, '0');
+      final mm = until.minute.toString().padLeft(2, '0');
+      return Padding(
+        padding: const EdgeInsets.only(top: HangoutSpacing.xs),
+        child: Text(
+          'No ads until $hh:$mm',
+          textAlign: TextAlign.center,
+          style: t.bodySmall?.copyWith(color: c.success),
+        ),
+      );
+    }
+    return SizedBox(
+      width: double.infinity,
+      height: 48,
+      child: TextButton.icon(
+        key: const Key('premium_ad_free_hour'),
+        onPressed: () => showUnlockSheet(context, UnlockOffer.adFree),
+        icon: const Icon(Icons.play_circle_outline_rounded),
+        label: const Text('Or watch a short ad: no ads for 1 hour'),
       ),
     );
   }

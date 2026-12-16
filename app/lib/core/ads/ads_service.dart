@@ -10,6 +10,7 @@ import 'package:wap_ads_sdk/wap_ads_sdk.dart';
 import '../services/runtime_config_service.dart';
 import '../services/wapcentral_client.dart';
 import '../state/hangout_providers.dart';
+import 'ad_pacing.dart';
 
 /// Placement keys sent to WAPCentral with every ad event. They can be tuned or
 /// switched off per placement in the WAPCentral dashboard without a release.
@@ -18,6 +19,18 @@ abstract final class AdPlacements {
   static const radioListNative = 'radio_list_native';
   static const libraryListNative = 'library_list_native';
   static const studioSaveInterstitial = 'studio_save_interstitial';
+
+  /// The user stopped the radio.
+  static const radioStopInterstitial = 'radio_stop_interstitial';
+
+  /// The user left Now Playing after a long listen, with nothing playing.
+  static const playerExitInterstitial = 'player_exit_interstitial';
+
+  static const rewardTheme = 'reward_theme';
+  static const rewardPlayer = 'reward_player';
+  static const rewardExport = 'reward_export';
+  static const rewardSleep = 'reward_sleep';
+  static const rewardAdFree = 'reward_ad_free';
 }
 
 /// Third-party ads for the free tier, served by Unity LevelPlay through the
@@ -111,6 +124,7 @@ final adsServiceProvider = Provider<AdsService>(
 /// True when this user may see third-party ads right now.
 final adsAllowedProvider = Provider<bool>((ref) {
   if (ref.watch(appSettingsProvider.select((s) => s.isPremium))) return false;
+  if (ref.watch(appSettingsProvider.select((s) => s.adFreeNow))) return false;
   if (!ref.watch(runtimeAllowsProvider('ads'))) return false;
   final service = ref.watch(adsServiceProvider);
   void listener() => ref.invalidateSelf();
@@ -119,21 +133,73 @@ final adsAllowedProvider = Provider<bool>((ref) {
   return service.ready.value;
 });
 
-/// Shows the interstitial after a finished save/download in Audio Studio.
-///
-/// Skipped while music or radio is playing (ads must never interrupt
-/// playback), for Premium, and whenever WAPCentral's caps say no. Returns
-/// once the ad is closed (or immediately when none is shown).
-Future<void> maybeShowSaveInterstitial(
+/// Shows an interstitial at a natural break (a finished Studio save, the
+/// radio stopped, leaving the player after a long listen), only when:
+/// ads are allowed (not Premium, not in a rewarded ad-free hour, WAPCentral
+/// on), nothing is playing, the user is past the first day and the first
+/// minutes of this session, today's cap is not reached and the last one was
+/// at least the minimum gap ago. Returns once the ad is closed, or at once.
+Future<void> maybeShowBreakInterstitial(
   BuildContext context,
   WidgetRef ref,
+  String placementKey,
 ) async {
   if (!ref.read(adsAllowedProvider)) return;
   if (ref.read(playerProvider).isPlaying) return;
+  final pacing = ref.read(adPacingProvider.notifier);
+  if (!pacing.canShowInterstitial(ref.read(adLimitsProvider))) return;
   try {
-    await WapAds.showInterstitial(
+    final shown = await WapAds.showInterstitial(
       context,
-      placementKey: AdPlacements.studioSaveInterstitial,
+      placementKey: placementKey,
     );
+    if (shown) pacing.recordInterstitial();
   } catch (_) {}
+}
+
+/// After a finished save/download in Audio Studio.
+Future<void> maybeShowSaveInterstitial(BuildContext context, WidgetRef ref) =>
+    maybeShowBreakInterstitial(
+      context,
+      ref,
+      AdPlacements.studioSaveInterstitial,
+    );
+
+/// A rewarded ad may be offered right now (the user always chooses to watch).
+bool rewardedAdAvailable(WidgetRef ref) {
+  final s = ref.read(appSettingsProvider);
+  if (s.isPremium) return false;
+  if (!ref.read(runtimeAllowsProvider('ads'))) return false;
+  if (!ref.read(adsServiceProvider).ready.value) return false;
+  return ref
+      .read(adPacingProvider.notifier)
+      .canShowRewarded(ref.read(adLimitsProvider));
+}
+
+/// Outcome of a rewarded ad the user chose to watch.
+enum RewardOutcome { granted, notFinished, unavailable }
+
+/// Plays a rewarded ad. [RewardOutcome.granted] only when the network
+/// reports the reward as earned.
+Future<RewardOutcome> showRewardedAd(
+  BuildContext context,
+  WidgetRef ref,
+  String placementKey,
+) async {
+  if (!rewardedAdAvailable(ref)) return RewardOutcome.unavailable;
+  try {
+    final result = await WapAds.showRewarded(
+      context,
+      placementKey: placementKey,
+    );
+    if (result.success || result.rewardGranted) {
+      ref.read(adPacingProvider.notifier).recordRewarded();
+    }
+    if (result.rewardGranted) return RewardOutcome.granted;
+    return result.success
+        ? RewardOutcome.notFinished
+        : RewardOutcome.unavailable;
+  } catch (_) {
+    return RewardOutcome.unavailable;
+  }
 }

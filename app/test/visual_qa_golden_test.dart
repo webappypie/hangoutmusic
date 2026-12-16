@@ -65,11 +65,17 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    final prefs = store ?? onboardedStore(region: 'Maharashtra');
+    if (palette.premium) {
+      // Premium themes need Premium; keep the rest of the saved settings.
+      final saved = prefs.getJson('settings.v1');
+      prefs.setJson('settings.v1', {
+        if (saved is Map) ...saved.cast<String, Object?>(),
+        'premium': true,
+      });
+    }
     final container = ProviderContainer(
-      overrides: testOverrides(
-        store: store ?? onboardedStore(region: 'Maharashtra'),
-        source: liveSource(),
-      ),
+      overrides: testOverrides(store: prefs, source: liveSource()),
     );
     addTearDown(container.dispose);
     container.read(appSettingsProvider.notifier)

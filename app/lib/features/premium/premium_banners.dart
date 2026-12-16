@@ -37,7 +37,7 @@ const premiumPerks = <PremiumPerk>[
   (
     icon: Icons.palette_outlined,
     title: 'Premium themes',
-    detail: 'Gold, Vinyl and Neon',
+    detail: 'Ember, Monsoon, Gold and Neon',
     tint: Color(0xFFFF3EA5),
   ),
   (

@@ -12,7 +12,7 @@ Changes against `store_assets/PLAY_CONSOLE_4.0.1.md`. Anything not listed here s
 • New Home: your own music on a spinning record, with one-tap mixes for every mood
 • Voice notes and call recordings are hidden from your music (Settings → Privacy)
 • Better sleep timer and Now Playing styles: Classic and CD
-• Premium: no ads, Turntable, Cassette, Vintage radio and Boombox players, Gold/Vinyl/Neon themes, sleep fade-out, saved EQ presets
+• Premium: no ads, Turntable, Cassette, Vintage radio and Boombox players, Ember/Monsoon/Gold/Neon themes, sleep fade-out, saved EQ presets
 • Bug fixes and polish
 ```
 
@@ -40,7 +40,7 @@ Keep all 4.0.1 rows. Encryption in transit: Yes. Deletion request: Yes (support 
 ### Full description — new Premium paragraph
 ```
 HANGOUT PREMIUM (OPTIONAL, ONE-TIME)
-No ads, plus Turntable, Cassette, Vintage radio and Boombox players, Gold, Vinyl and Neon themes, sleep timer fade-out and "end of song", saved EQ presets and lossless WAV / 256 kbps Studio exports. Radio, your music, Studio editing and background play are free for everyone.
+No ads, plus Turntable, Cassette, Vintage radio and Boombox players, Ember, Monsoon, Gold and Neon themes, sleep timer fade-out and "end of song", saved EQ presets and lossless WAV / 256 kbps Studio exports. Radio, your music, Studio editing and background play are free for everyone.
 ```
 
 ## Not changed
